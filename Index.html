@@ -1343,6 +1343,22 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   </div>
 </div>
 
+<!-- ===== sheet: การ์ดพัสดุจากการสแกนป้าย QR ===== -->
+<div class="sheet-bg" id="sl-bg">
+  <div class="sheet">
+    <div class="hd"><b>พัสดุจากป้าย QR</b><button class="x" id="sl-x" aria-label="ปิด">×</button></div>
+    <div class="info" id="sl-info"></div>
+    <div class="meta" id="sl-st" style="margin:8px 0"></div>
+    <div id="sl-cnt" style="display:none;margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(26,86,219,.07)">
+      <label style="margin:0;font-weight:600">นับสต็อก: ยืนยันว่าเจอพัสดุชิ้นนี้</label>
+      <div id="sl-cq" style="display:none"><label>จำนวนที่นับได้จริง</label><input id="sl-cn" type="number" inputmode="decimal" min="0" step="any"></div>
+      <button class="btn ghost" id="sl-found" type="button" style="margin-top:8px">✔ นับพบแล้ว</button>
+      <div class="meta" id="sl-cm" style="margin-top:6px"></div>
+    </div>
+    <div class="tp-bar" id="sl-act" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+  </div>
+</div>
+
 <!-- ===== sheet: แก้ไขพัสดุในคลัง ===== -->
 <div class="sheet-bg" id="ed-bg">
   <div class="sheet">
@@ -5142,6 +5158,44 @@ var QR=(function(){
   function tgDate0(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
   /* สแกน QR จากป้าย ทอ.๑๔๑ ก. : เปิดลิงก์ ?l=<เลขล็อต> แล้วเปิดหน้าจ่ายของล็อตนั้นทันที */
+  /* ---------- สแกนป้าย QR: เปิดการ์ดพัสดุก่อน แล้วเลือกจ่าย/ยืม/ย้าย/นับ/ประวัติ ---------- */
+  var SC=null;
+  function scMarks(){ try{ var m=JSON.parse(localStorage.getItem('scan-cnt')||'{}'), now=Date.now(), o={}; Object.keys(m).forEach(function(k){ if(now-m[k].t<6*3600e3) o[k]=m[k]; }); return o; }catch(e){ return {}; } }
+  function scSave(m){ try{ localStorage.setItem('scan-cnt',JSON.stringify(m)); }catch(e){} }
+  function scClear(p){ var m=scMarks(); ((p&&p.items)||[]).forEach(function(i){ delete m[i.seq]; }); scSave(m); }
+  function scRun(n,a){ return run(n,a).then(function(r){ scClear(a[0]); return r; }); }
+  function scShow(l,hit){
+    SC={l:l,hit:hit};
+    $('sl-info').innerHTML='<b>'+esc(l.name)+'</b><br><span class="meta">'+esc(l.part)+(l.serial?' · S/N '+esc(l.serial):'')+' · ลำดับรับ '+l.seq+'</span>';
+    var st=[];
+    st.push('ในคลัง <b>'+fmtNum(l.qty)+' '+esc(l.unit||'')+'</b>'+(l.type?' · '+esc(l.type):'')+(l.grp?' · '+esc(l.grp):''));
+    st.push('ที่เก็บ: <b>'+esc(l.location||'(ไม่ระบุ)')+'</b>'+(l.kit?' · ชุด '+esc(l.kit):''));
+    st.push('แหล่งที่มา: '+esc(l.source||'-')+(l.recv?' · รับ '+esc(l.recv):''));
+    st.push(hit.free ? 'สถานะ: <b style="color:var(--ok)">พร้อมจ่ายจากคลัง</b>' : (l.issRow ? 'สถานะ: <b style="color:var(--ok)">รอจ่ายตามใบเบิก '+esc(l.source||'')+(l.machine?' · เครื่อง '+esc(l.machine):'')+'</b>' : 'สถานะ: <b>ยังไม่พร้อมจ่าย (รอตรวจรับ)</b>'));
+    $('sl-st').innerHTML=st.join('<br>');
+    var m=scMarks()[l.seq];
+    $('sl-cq').style.display = l.serial ? 'none':'block'; $('sl-cn').value = m? m.c : l.qty;
+    $('sl-cm').textContent = m ? 'นับแล้วเมื่อ '+new Date(m.t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' · จำนวน '+fmtNum(m.c)+' (ไปเปิดหน้า ตรวจนับ ที่ LOCATION นี้ ระบบจะติ๊กให้)' : 'กดแล้วหน้า ตรวจนับ จะติ๊กรายการนี้ให้ตอนเปิด LOCATION '+(l.location||'นี้');
+    $('sl-cnt').style.display='block';
+    $('sl-act').innerHTML=(hit.free||l.issRow?'<button class="btn" data-sa="pay" type="button">จ่าย</button>':'')+
+      '<button class="btn ghost" data-sa="loan" type="button">ยืม</button><button class="btn ghost" data-sa="move" type="button">ย้ายที่เก็บ / แก้ไข</button><button class="btn ghost" data-sa="his" type="button">ดูประวัติ</button>';
+    $('sl-bg').classList.add('on'); $('sl-bg').firstElementChild.scrollTop=0;
+  }
+  $('sl-x').addEventListener('click', function(){ $('sl-bg').classList.remove('on'); });
+  $('sl-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
+  $('sl-found').addEventListener('click', function(){
+    if(!SC) return; var l=SC.l, c = l.serial ? 1 : Number($('sl-cn').value);
+    if(!(c>=0) || $('sl-cn').value==='' && !l.serial){ toast('กรอกจำนวนที่นับได้',true); return; }
+    var m=scMarks(); m[l.seq]={c:c,t:Date.now()}; scSave(m);
+    toast('บันทึกว่านับพบแล้ว: '+l.part+' × '+fmtNum(c)); $('sl-cm').textContent='นับแล้ว · จำนวน '+fmtNum(c);
+  });
+  $('sl-act').addEventListener('click', function(e){
+    var b=e.target.closest('[data-sa]'); if(!b||!SC) return; var l=SC.l, hit=SC.hit, a=b.dataset.sa;
+    if(a==='pay'){ if(hit.free) openFromLot(l); else { state.fromStock=true; openIssue({ row:l.issRow, seq:l.issSeq, docNo:l.source, part:l.part, name:l.name, serial:l.serial, type:l.type, qty:l.qty, unit:l.unit, machine:l.machine, issue:'' }); } }
+    else if(a==='loan') openBorrow(l);
+    else if(a==='move'){ var g=(state.stk||[]).filter(function(x){ return x.lots.some(function(y){ return y.seq===l.seq; }); })[0]; openEditLot(Object.assign({part:g?g.part:l.part,name:g?g.name:l.name,unit:g?g.unit:l.unit}, l)); setTimeout(function(){ try{ $('ed-loc').focus(); $('ed-loc').select(); }catch(x){} },300); }
+    else if(a==='his'){ $('sl-bg').classList.remove('on'); show('his'); $('h-search').value=l.serial||l.part; $('h-search').dispatchEvent(new Event('input')); }
+  });
   function scanLot(){
     var m=/[?&]l=(\d+)/.exec(location.search); if(!m) return; var seq=Number(m[1]);
     try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}
@@ -5152,9 +5206,7 @@ var QR=(function(){
       var hit=null; (rows||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.seq===seq) hit=l; }); });
       var l=state.lotMap&&state.lotMap[seq];
       if(!hit||!l){ toast('ไม่พบล็อต #'+seq+' ในคลัง (อาจจ่ายออกไปแล้ว) ลองดูที่หน้า ประวัติ',true); return; }
-      if(hit.free){ openFromLot(l); return; }
-      if(l.issRow){ state.fromStock=true; openIssue({ row:l.issRow, seq:l.issSeq, docNo:l.source, part:l.part, name:l.name, serial:l.serial, type:l.type, qty:l.qty, unit:l.unit, machine:l.machine, issue:'' }); return; }
-      toast('ล็อต #'+seq+' ยังไม่พร้อมจ่าย (รอตรวจรับ) เปิดจากหน้าคลังแทน',true);
+      scShow(l,hit);
     }).catch(function(e){ toast(e.message,true); });
   }
   if(/[?&]l=\d+/.test(location.search)) setTimeout(scanLot,1600);
@@ -5704,7 +5756,7 @@ var QR=(function(){
     var btn=this; busy(btn,true); var ok=0, docs=[], wit=$('ct-e-wit').value.trim();
     todo.reduce(function(p,L){
       return p.then(function(){
-        return run('submitCount',[{ roundId:(ct.round?ct.round.id:null), location:L.loc, by:state.by, witness:wit, adjust:adjust, reason:reason, useMode:ct.chem,
+        return scRun('submitCount',[{ roundId:(ct.round?ct.round.id:null), location:L.loc, by:state.by, witness:wit, adjust:adjust, reason:reason, useMode:ct.chem,
           items:L.items.map(function(i){ return {seq:i.seq, sys:i.qty, counted:i.cnt, note:''}; }), extras:[] }]).then(function(r){ ok++; docs.push(r.docNo); });
       });
     }, Promise.resolve()).then(function(){
@@ -5759,10 +5811,11 @@ var QR=(function(){
     $('ct-locs').innerHTML='<div class="empty"><span class="spin"></span></div>';
     run('getCountList',[l.loc, ct.chem?'สารเคมี':'']).then(function(res){
       ct.loc=res.loc; ct.label=res.label; ct.date=res.date; ct.extras=[];
-      ct.items=(res.items||[]).map(function(i){ i.cnt=''; i.note=''; return i; });
+      var scm=scMarks(); ct.items=(res.items||[]).map(function(i){ i.cnt=''; i.note=''; if(scm[i.seq]){ i.cnt=i.serial?1:scm[i.seq].c; i.scan=1; } return i; });
       $('ct-info').innerHTML='<b>LOCATION '+esc(ct.label)+'</b><br><span class="meta">'+ct.items.length+' รายการตามระบบ · วันที่ '+esc(ct.date)+'</span>';
       $('ct-adjust').checked=false; $('ct-reason').value=''; $('ct-wit').value='';
-      ctRenderItems(); ctRenderExtras(); ctSum();
+      ctRenderItems(); ctRenderExtras(); ct.items.forEach(function(i,k){ if(i.scan) ctUpdRow(k); }); ctSum();
+      var nsc=ct.items.filter(function(i){ return i.scan; }).length; if(nsc) toast('ติ๊กให้แล้ว '+nsc+' รายการ จากที่สแกนป้ายไว้');
       ctShow('b');
     }).catch(function(e){ toast(e.message,true); ctRenderLocs(); });
   }
@@ -5873,7 +5926,7 @@ var QR=(function(){
     var msg = d ? ('พบผลต่าง '+d+' รายการ\n'+(adjust?(ct.chem?'ระบบจะตัดจ่ายส่วนที่นับขาด เป็น "ช่างหยิบใช้เอง" และปรับยอดตามที่นับได้':'ระบบจะปรับยอดในคลังตามที่นับได้'):'ระบบจะบันทึกผลต่างไว้เป็นหลักฐาน และไม่เปลี่ยนยอดในคลัง')+'\n\nยืนยันการบันทึก?') : 'นับตรงทุกรายการ ยืนยันการบันทึก?';
     if(!confirm(msg)) return;
     var b=this; busy(b,true);
-    run('submitCount',[{ roundId:(ct.round?ct.round.id:null), location:ct.loc, by:state.by, witness:$('ct-wit').value.trim(), adjust:adjust, reason:reason, useMode:ct.chem,
+    scRun('submitCount',[{ roundId:(ct.round?ct.round.id:null), location:ct.loc, by:state.by, witness:$('ct-wit').value.trim(), adjust:adjust, reason:reason, useMode:ct.chem,
       items: ct.items.map(function(i){ return {seq:i.seq, sys:i.qty, counted:i.cnt, note:i.note}; }),
       extras: extras.map(function(x){ return {part:x.part, name:x.name, serial:x.serial, type:x.type, qty:n(x.qty), note:x.note}; }) }])
     .then(function(res){
