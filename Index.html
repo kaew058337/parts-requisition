@@ -3036,8 +3036,8 @@ function snWatch(id, getSeq){
     var np = Math.max(sn.length, ins.length, 1);
     var nl = 2 + np;                                   /* P/N, ชื่อ + แถว S/N */
     var lh = nl>11 ? 7 : 8.5;
-    var gap = Math.max(3, Math.min(14, (97 - (nl+1)*lh) / 4));
-    var gap2 = Math.max(4, Math.min(45, (97 - (nl+1)*lh - gap)*0.7));
+    var gap = Math.max(3, Math.min(14, (97 - (nl+2)*lh) / 4));
+    var gap2 = Math.max(4, Math.min(45, (97 - (nl+2)*lh - gap)*0.5));
     function pairs(){
       var out='';
       for(var i=0;i<np;i++){
@@ -3065,7 +3065,8 @@ function snWatch(id, getSeq){
     '<tr style="height:100mm"><td class="c top">1</td><td colspan="2" class="top" style="padding-left:4mm"><div style="height:'+lh+'mm">P/N&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+esc(d.part||'')+'</div>'+
       '<div style="height:'+lh+'mm;margin-left:14mm">'+cell(d.name,80,8,base,mn)+'</div>'+
       pairs()+
-      '<div style="margin-top:'+gap2+'mm;height:'+lh+'mm">ถอดจากเครื่อง :&nbsp;&nbsp;&nbsp;'+esc(d.machine||'')+'</div></td>'+
+      '<div style="margin-top:'+gap2+'mm;height:'+lh+'mm">ถอดจากเครื่อง :&nbsp;&nbsp;&nbsp;'+esc(d.machine||'')+'</div>'+
+        '<div style="height:'+lh+'mm;white-space:nowrap">หมายเลขการ์ด :&nbsp;&nbsp;&nbsp;<span style="display:inline-block;width:60mm;border-bottom:.3mm dotted #000"></span></div></td>'+
       '<td class="c top">'+esc(d.unit||'EA')+'</td><td class="c top">'+esc(d.qty||'')+'</td><td></td><td></td></tr>'+
     '</table>'+
     '<div class="bt">'+
