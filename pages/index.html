@@ -1349,6 +1349,30 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   </div>
 </div>
 
+<!-- ===== sheet: แก้ไขใบส่งคืนย้อนหลัง ===== -->
+<div class="sheet-bg" id="re-bg">
+  <div class="sheet">
+    <div class="hd"><b id="re-title">แก้ไขใบส่งคืน</b><button class="x" id="re-x" aria-label="ปิด">×</button></div>
+    <label>Part number (P/N)</label><input id="re-part" autocomplete="off" autocapitalize="characters">
+    <label>ชื่อพัสดุ</label><input id="re-name" autocomplete="off">
+    <div class="row2">
+      <div><label>วันที่ส่งคืน</label><input id="re-date" type="date"></div>
+      <div><label>หมายเลข บ. / เครื่อง</label><input id="re-machine" autocomplete="off"></div>
+    </div>
+    <label>หมายเลขการ์ด</label><input id="re-card" autocomplete="off">
+    <label>สภาพพัสดุที่ส่งคืน</label><select id="re-cond"><option value="">ไม่ระบุ</option><option>พัสดุดี</option><option>พัสดุชำรุด</option><option>พัสดุจำหน่าย</option></select>
+    <div class="row2">
+      <div><label>ผู้ส่ง</label><input id="re-sender" autocomplete="off"></div>
+      <div><label>ผู้รับ</label><input id="re-receiver" autocomplete="off"></div>
+    </div>
+    <label>สาเหตุการส่งคืน (ข้อขัดข้อง)</label><textarea id="re-issue"></textarea>
+    <label>Serial / จำนวน แต่ละรายการ</label>
+    <div id="re-rows"></div>
+    <div class="meta" style="margin:6px 0">แก้ไขทั้งใบตามที่หนังสือ · ผลมีผลกับการพิมพ์ใบส่งคืนครั้งต่อไป</div>
+    <button class="btn" id="re-submit">บันทึกการแก้ไข</button>
+  </div>
+</div>
+
 <!-- ===== sheet: การ์ดพัสดุจากการสแกนป้าย QR ===== -->
 <div class="sheet-bg" id="sl-bg">
   <div class="sheet">
@@ -4532,7 +4556,7 @@ var QR=(function(){
             (st==='open' ? '<button class="btn ghost sm" data-ed="'+ri+'">แก้ไข</button><button class="btn ghost danger sm" data-cx="'+ri+'">ยกเลิก</button>' : '')+'</div>';
         }
       }
-      else if(k==='ret'){ btns = (r[10]||'').indexOf('[นำเข้าจากไฟล์เดิม]')===0 ? '' : '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost sm" data-pr="'+ri+'">พิมพ์ใบส่งคืน</button></div>'; chip = r[12] ? '<span class="chip ok">'+esc(r[12])+'</span>' : ''; }
+      else if(k==='ret'){ btns = (r[10]||'').indexOf('[นำเข้าจากไฟล์เดิม]')===0 ? '' : '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost sm" data-pr="'+ri+'">พิมพ์ใบส่งคืน</button>'+(r[12]?'<button class="btn ghost sm" data-re="'+ri+'">แก้ไข</button>':'')+'</div>'; chip = r[12] ? '<span class="chip ok">'+esc(r[12])+'</span>' : ''; }
       else if(k==='rcv'||k==='rcv2'){ var srcv=r[d.headers.indexOf('แหล่งที่มา')]; chip='<span class="chip '+(x.paid?'ok':'')+'">'+(x.paid?'จ่ายให้ช่างแล้ว':(srcv&&srcv!=='ใบเบิก'?esc(srcv):'รับแล้ว รอจ่ายให้ช่าง'))+'</span>';
         if(k==='rcv' && (!srcv||srcv==='ใบเบิก')){
           if(!r[d.headers.indexOf('card ID')]) chip+=' <span class="chip warn">รอเอกสาร TAI</span>';
@@ -4599,6 +4623,37 @@ var QR=(function(){
     }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
   });
 
+  /* ---------- แก้ไขใบส่งคืนย้อนหลัง ---------- */
+  var RE=null;
+  function openEditRet(rr){
+    if(!rr||!rr[12]) return;
+    var grp=state.histRows.filter(function(x){ return x[12]===rr[12]; }).reverse();
+    RE={doc:rr[12], rows:grp};
+    var m=String(rr[11]||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/), iso='';
+    if(m){ var y=Number(m[3]); if(y>2400) y-=543; iso=y+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2); }
+    $('re-title').textContent='แก้ไขใบส่งคืน · '+rr[12];
+    $('re-part').value=rr[1]||''; $('re-name').value=rr[2]||''; $('re-date').value=iso; $('re-machine').value=rr[8]||'';
+    $('re-card').value=rr[14]||''; $('re-cond').value=rr[13]||''; $('re-sender').value=rr[7]||''; $('re-receiver').value=rr[6]||''; $('re-issue').value=rr[9]||'';
+    $('re-rows').innerHTML=grp.map(function(x,i){
+      return '<div class="row2" style="margin:4px 0"><div><input data-rs="'+i+'" placeholder="S/N ส่งคืน" value="'+esc(x[4]||'')+'" autocapitalize="characters"></div>'+
+        '<div><input data-ri="'+i+'" placeholder="S/N ที่ใส่" value="'+esc(x[5]||'')+'" autocapitalize="characters"></div>'+
+        (x[4]?'':'<div style="grid-column:1/-1"><input data-rq="'+i+'" type="number" inputmode="decimal" min="0" step="any" placeholder="จำนวน" value="'+esc(x[3]||'')+'"></div>')+'</div>';
+    }).join('');
+    $('re-bg').classList.add('on'); $('re-bg').firstElementChild.scrollTop=0;
+  }
+  $('re-x').addEventListener('click', function(){ $('re-bg').classList.remove('on'); });
+  $('re-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
+  $('re-submit').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('re-submit').click(); }); return; }
+    if(!RE) return; var btn=this; busy(btn,true);
+    var rows=RE.rows.map(function(x,i){ var q=document.querySelector('[data-rq="'+i+'"]');
+      return { seq:Number(x[0]), serialOut:document.querySelector('[data-rs="'+i+'"]').value.trim(), serialIn:document.querySelector('[data-ri="'+i+'"]').value.trim(), qty:q?q.value:'' }; });
+    run('editReturn',[{ docNo:RE.doc, part:$('re-part').value, name:$('re-name').value, date:$('re-date').value, machine:$('re-machine').value,
+      cardNo:$('re-card').value, condition:$('re-cond').value, sender:$('re-sender').value, receiver:$('re-receiver').value, issue:$('re-issue').value, rows:rows, by:state.by }])
+    .then(function(){ $('re-bg').classList.remove('on'); toast('แก้ไขใบส่งคืนแล้ว'); loadHistory(); })
+    .catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
+  });
+
   function openCancel(r){
     if(!r) return;
     state.curC = r; state.curCE = null;
@@ -4652,6 +4707,8 @@ var QR=(function(){
     var ce = e.target.closest('button[data-ce]'); if(ce){ openCancelEntry(state.histRows[Number(ce.dataset.ce)]); return; }
     var be = e.target.closest('button[data-ed]'); if(be){ openEdit(state.histRows[Number(be.dataset.ed)]); return; }
     var bc = e.target.closest('button[data-cx]'); if(bc){ openCancel(state.histRows[Number(bc.dataset.cx)]); return; }
+    var bre = e.target.closest('button[data-re]');
+    if(bre){ openEditRet(state.histRows[Number(bre.dataset.re)]); return; }
     var bp = e.target.closest('button[data-pr]');
     if(bp){
       var rr = state.histRows[Number(bp.dataset.pr)]; if(!rr) return;
