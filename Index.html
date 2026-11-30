@@ -1155,6 +1155,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
       <div><label>ค้างรับหลังรับ</label><input id="p-remain" readonly></div>
     </div>
     <div class="meta" id="p-hint" style="margin-top:6px"></div>
+    <label id="p-ca-wrap" class="chk" style="display:none;align-items:center;gap:8px;margin:8px 0;font-weight:600;color:var(--bad)"><input type="checkbox" id="p-ca" style="width:auto;margin:0"> ปิดใบเบิกหลังรับครั้งนี้ (ส่วนที่เหลือ TAI ไม่ส่ง / ปิดเอง)</label>
     <button class="btn ghost sm" id="p-close" type="button" style="display:none;margin:6px 0">ปิดใบเบิก (TAI ส่งไม่ครบ / ปิดเอง)</button>
     <div class="meta" id="p-lru-note" style="margin-top:6px;color:var(--pri)"></div>
     <div id="p-lot-wrap" style="display:none">
@@ -3431,7 +3432,7 @@ function snWatch(id, getSeq){
     $('p-paydate').value=''; $('p-tail').value=''; $('p-tech').value=''; $('p-date').value=state.today||''; setNow(false);
     $('s-title').textContent = 'รับพัสดุ · '+r.docNo;
     rcvInfo(r); ppRcvBlock(r);
-    PF.forEach(function(id){ $(id).value=''; }); $('p-apart').value=''; $('p-aname').value=''; $('p-alt').open=false;
+    PF.forEach(function(id){ $(id).value=''; }); $('p-apart').value=''; $('p-aname').value=''; $('p-alt').open=false; $('p-ca').checked=false;
     snRule('p', r.type);
     resetRcvQty(r);
     $('s-bg').classList.add('on');
@@ -3470,6 +3471,7 @@ function snWatch(id, getSeq){
   function calcRcv(){
     var r=state.curR; if(!r) return;
     $('p-close').style.display = (r.remain>0 && r.qty-r.remain>0) ? 'inline-block' : 'none';
+    var qq=n($('p-qty').value), shortQ = qq>0 && qq<r.remain; $('p-ca-wrap').style.display = shortQ ? 'flex' : 'none'; if(!shortQ) $('p-ca').checked=false;
     var q=n($('p-qty').value);
     $('p-remain').value = fmtNum(Math.max(0, r.remain - q));
     $('p-hint').textContent = q > r.remain ? 'รับเกินที่เบิก: ระบบจะเพิ่มจำนวนเบิกเป็น '+fmtNum(r.qty + (q - r.remain))+' '+(r.unit||'') : '';
@@ -3495,7 +3497,7 @@ function snWatch(id, getSeq){
   $('p-submit').addEventListener('click', function(){
     if(!state.by){ askBy(function(){ $('p-submit').click(); }); return; }
     var r=state.curR; if(!r) return;
-    var src=$('p-lot').value;
+    var src=$('p-lot').value, wantClose=$('p-ca').checked, closePart=$('p-apart').value.trim()||r.part;
     var btn=$('p-submit'); busy(btn,true);
     run('submitReceive', [{
       row:r.row, docNo:r.docNo, part:r.part, actualPart:$('p-apart').value.trim(), actualName:$('p-aname').value.trim(), qty:$('p-qty').value, serial:$('p-sn').value,
@@ -3506,6 +3508,9 @@ function snWatch(id, getSeq){
       receiver:$('p-recv').value, by:state.by, receiveDate:$('p-date').value, group:$('p-grp').value,
       issueNow:$('p-now').checked, tech:$('p-tech').value, tail:$('p-tail').value, payDate:$('p-paydate').value
     }]).then(function(res){
+      if(wantClose && res && res.remain>0){
+        return run('closeRequisition',[{ docNo:r.docNo, part:closePart, reason:'TAI ปิดเอง / ส่งไม่ครบ', by:state.by }]).then(function(c){ $('s-bg').classList.remove('on'); toast('รับแล้ว และปิดใบเบิก: เบิก '+fmtNum(c.asked)+' ได้รับ '+fmtNum(c.got)); state.rcvDirty=false; loadRcv(); boot(); });
+      }
       if($('p-sn').value.trim()){
         // มี Serial: รับทีละชิ้น คงหน้าต่างไว้ให้กรอกชิ้นถัดไป
         var sn=$('p-sn').value;
