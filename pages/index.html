@@ -1079,6 +1079,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
         <div><label>วันที่ส่งคืน</label><input id="t-date" type="date"></div>
         <div><label>ที่หนังสือ (อัตโนมัติ แก้เองได้)</label><input id="t-docno" placeholder="ออกเลขให้อัตโนมัติ" autocomplete="off"></div>
       </div>
+      <label>หมายเลขการ์ด (ไม่บังคับ)</label><input id="t-card" autocomplete="off" placeholder="กรอกเองถ้ามี">
       <label>สภาพพัสดุที่ส่งคืน</label>
       <select id="t-cond"><option value="">ไม่ระบุ</option><option>พัสดุดี</option><option>พัสดุชำรุด</option><option>พัสดุจำหน่าย</option></select>
       <div class="row2">
@@ -3073,7 +3074,7 @@ function snWatch(id, getSeq){
       '<div style="height:'+lh+'mm;margin-left:14mm">'+cell(d.name,80,8,base,mn)+'</div>'+
       pairs()+
       '<div style="margin-top:'+gap2+'mm;height:'+lh+'mm">ถอดจากเครื่อง :&nbsp;&nbsp;&nbsp;'+esc(d.machine||'')+'</div>'+
-        '<div style="height:'+lh+'mm;white-space:nowrap">หมายเลขการ์ด :&nbsp;&nbsp;&nbsp;<span style="display:inline-block;width:60mm;border-bottom:.3mm dotted #000"></span></div></td>'+
+        '<div style="height:'+lh+'mm;white-space:nowrap">หมายเลขการ์ด :&nbsp;&nbsp;&nbsp;<span style="display:inline-block;min-width:60mm;border-bottom:.3mm dotted #000">'+esc(d.cardNo||'')+'</span></div></td>'+
       '<td class="c top">'+esc(d.unit||'EA')+'</td><td class="c top">'+esc(d.qty||'')+'</td><td></td><td></td></tr>'+
     '</table>'+
     '<div class="bt">'+
@@ -4410,18 +4411,18 @@ var QR=(function(){
       serialReturn:$('t-sn-ret').value, serialInstalled:$('t-sn-in').value,
       receiver:$('t-receiver').value, sender:$('t-sender').value, machine:$('t-machine').value,
       issue:$('t-issue').value, remark:$('t-remark').value, by:state.by,
-      date:$('t-date').value, docNo:($('t-docno').value.trim()===state.sugNo?'':$('t-docno').value.trim()), condition:$('t-cond').value
+      date:$('t-date').value, cardNo:$('t-card').value, docNo:($('t-docno').value.trim()===state.sugNo?'':$('t-docno').value.trim()), condition:$('t-cond').value
     }]).then(function(res){
       var sn=snList($('t-sn-ret').value), inn=snList($('t-sn-in').value);
       state.lastRet = { docNo:res.docNo, dateIso:$('t-date').value, part:$('t-part').value, name:$('t-name').value, serials:sn, installed:inn,
-        qty:sn.length||Number($('t-qty').value)||0, unit:'EA', machine:$('t-machine').value, reason:$('t-issue').value, cond:$('t-cond').value, sender:$('t-sender').value };
+        qty:sn.length||Number($('t-qty').value)||0, unit:'EA', machine:$('t-machine').value, reason:$('t-issue').value, cond:$('t-cond').value, sender:$('t-sender').value, cardNo:$('t-card').value.trim() };
       $('rd-no').textContent = res.docNo; $('rd-cnt').textContent = res.count>1 ? res.count+' Serial' : '';
       $('rd-bg').classList.add('on');
       toast(res && res.count>1 ? 'บันทึกการส่งคืนแล้ว '+res.count+' Serial' : 'บันทึกการส่งคืนแล้ว');
       var al = (res && res.alerts) || [];
       if(al.length && state.warned!==al.map(function(a){return String(a.serial).toUpperCase();}).join('|')) showSerialAlerts(al, null);
       $('t-warn').innerHTML='';
-      ['t-part','t-name','t-machine','t-sn-ret','t-sn-in','t-sender','t-issue','t-remark','t-docno','t-cond'].forEach(function(id){ $(id).value=''; });
+      ['t-part','t-name','t-machine','t-sn-ret','t-sn-in','t-sender','t-issue','t-remark','t-docno','t-cond','t-card'].forEach(function(id){ $(id).value=''; });
       $('t-receiver').value='แพรว TAI'; suggestNo();
       $('t-qty').disabled=false; $('t-qty').value=1; $('t-sn-hint').textContent=''; $('t-issued').style.display='none'; $('t-issued').innerHTML=''; issPart='';
       boot();
@@ -4643,7 +4644,7 @@ var QR=(function(){
       var m = String(rr[11]||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       printReturn({ docNo:rr[12], dmy: m?[Number(m[1]),Number(m[2]),Number(m[3])]:null, part:rr[1], name:rr[2],
         serials:grp.map(function(x){return x[4];}).filter(Boolean), installed:grp.map(function(x){return x[5];}).filter(Boolean),
-        qty:grp.reduce(function(t,x){return t+(Number(x[3])||0);},0), unit:'EA', machine:rr[8], reason:rr[9], cond:rr[13], sender:rr[7] });
+        qty:grp.reduce(function(t,x){return t+(Number(x[3])||0);},0), unit:'EA', machine:rr[8], reason:rr[9], cond:rr[13], sender:rr[7], cardNo:rr[14]||'' });
       return;
     }
     var b = e.target.closest('button[data-pi]'); if(!b) return;
