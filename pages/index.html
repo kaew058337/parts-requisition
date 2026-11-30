@@ -1368,6 +1368,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <label>S/N</label><input id="ed-sn" autocomplete="off" autocapitalize="characters">
     <div class="meta" style="margin:6px 0" id="ed-note">เมื่อบันทึก ระบบจะแก้ในชีท รับ / จ่าย / ยืมพัสดุ / ใบเบิก / เคลม / คลังพัสดุ ให้ตรงกันทั้งหมด</div>
     <button class="btn" id="ed-submit">บันทึกการแก้ไข</button>
+    <button class="btn danger ghost" id="ed-wo" type="button" style="margin-top:8px;color:#c0262d;border-color:#c0262d">จำหน่ายออกจากคลัง (ตั้งคงเหลือเป็น 0)</button>
     <div style="margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(26,86,219,.07)">
       <label style="margin:0;font-weight:600">ย้ายเข้า/ออกชุด FLY AWAY KIT</label>
       <div class="row2">
@@ -3971,6 +3972,17 @@ var QR=(function(){
     run('moveToKit', [{ seq:l.seq, kit:$('ed-kit').value, qty:q, by:state.by }]).then(function(res){
       $('ed-bg').classList.remove('on');
       toast(res.same ? 'อยู่ที่นี่อยู่แล้ว ไม่มีการเปลี่ยนแปลง' : (res.kit ? 'ย้าย '+fmtNum(res.moved)+' เข้า '+res.kit+' แล้ว' : 'ย้ายกลับคลังปกติแล้ว'));
+      loadStock(); if(SM.open) smLoad(true);
+    }).catch(function(err){ toast(err.message,true); }).then(function(){ busy(b,false); });
+  });
+  $('ed-wo').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('ed-wo').click(); }); return; }
+    var l=state.ed; if(!l) return;
+    var why=prompt('จำหน่าย '+l.part+(l.serial?' S/N '+l.serial:'')+' จำนวน '+fmtNum(l.qty)+' ออกจากคลัง (คงเหลือจะเป็น 0)\nเหตุผล / เลขที่เอกสารจำหน่าย (ไม่บังคับ):','');
+    if(why===null) return;
+    var b=this; busy(b,true);
+    run('writeoffLot',[{ seq:l.seq, reason:why, by:state.by }]).then(function(){
+      $('ed-bg').classList.remove('on'); toast('จำหน่ายออกจากคลังแล้ว (คงเหลือ 0)');
       loadStock(); if(SM.open) smLoad(true);
     }).catch(function(err){ toast(err.message,true); }).then(function(){ busy(b,false); });
   });
