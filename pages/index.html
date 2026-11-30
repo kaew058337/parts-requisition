@@ -1152,11 +1152,17 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <div id="p-photo" class="pp-row"></div>
 
     <div class="sec">การรับ</div>
+    <details id="p-alt" style="margin:0 0 8px"><summary style="cursor:pointer;font-weight:600;color:var(--navy-royal)">TAI ส่งมาเป็น P/N หรือชื่อต่างจากที่เบิก</summary>
+      <label>P/N ที่ได้รับจริง</label><input id="p-apart" autocomplete="off" autocapitalize="characters" placeholder="เว้นว่าง = ตามใบเบิก">
+      <label>ชื่อที่ได้รับจริง</label><input id="p-aname" autocomplete="off" placeholder="เว้นว่าง = ตามใบเบิก">
+      <div class="meta" style="margin-top:4px">ระบบเก็บ P/N และชื่อที่เบิกไว้เป็นค่าเดิม คลังและป้ายจะใช้ค่าที่ได้รับจริง</div>
+    </details>
     <div class="row2">
       <div><label>จำนวนที่รับ</label><input id="p-qty" type="number" inputmode="decimal" min="0"></div>
       <div><label>ค้างรับหลังรับ</label><input id="p-remain" readonly></div>
     </div>
     <div class="meta" id="p-hint" style="margin-top:6px"></div>
+    <button class="btn ghost sm" id="p-close" type="button" style="display:none;margin:6px 0">ปิดใบเบิก (TAI ส่งไม่ครบ / ปิดเอง)</button>
     <div class="meta" id="p-lru-note" style="margin-top:6px;color:var(--pri)"></div>
     <div id="p-lot-wrap" style="display:none">
       <label>แหล่งที่มาของพัสดุ</label>
@@ -3351,7 +3357,7 @@ function snWatch(id, getSeq){
       return '<div class="bt-card" data-i="'+i+'"><b>'+esc(r.name)+'</b><div class="meta">'+esc(r.docNo)+' · '+esc(r.part)+' · ค้างรับ '+fmtNum(r.remain)+' / '+fmtNum(r.qty)+' '+esc(r.unit)+(r.machine?' · เครื่อง '+esc(r.machine):'')+'</div>'+
         '<div class="row3"><div><label>จำนวนที่รับ</label><input type="number" inputmode="decimal" min="0" class="bt-q" value="'+r.remain+'"></div>'+
         '<div><label>ราคา/หน่วย</label><input type="number" inputmode="decimal" min="0" step="0.01" class="bt-p"></div>'+
-        '<div><label>COND</label><select class="bt-c"><option value=""></option><option>NE</option><option>NS</option><option>OH</option><option>SV</option><option>RP</option><option>AR</option><option>US</option><option>FN</option></select></div></div></div>';
+        '<div><label>COND</label><select class="bt-c"><option value=""></option><option>NE</option><option>NS</option><option>OH</option><option>SV</option><option>RP</option><option>AR</option><option>US</option><option>FN</option></select></div><div style="grid-column:1/-1"><label>P/N ที่ได้รับจริง (ถ้าต่างจากใบเบิก)</label><input class="bt-ap" autocomplete="off" autocapitalize="characters" placeholder="เว้นว่าง = ตามใบเบิก"></div></div></div>';
     }).join('');
     var ms=rows.map(function(r){ return r.machine||''; }).filter(function(x,i,a){ return x&&a.indexOf(x)===i; });
     $('bt-now').checked=false; btNow(); $('bt-paydate').value=state.today||''; $('bt-tail').value=ms.length===1?ms[0]:''; $('bt-tech').value='';
@@ -3366,7 +3372,7 @@ function snWatch(id, getSeq){
     var btn=this, items=[];
     Array.prototype.forEach.call($('bt-items').children, function(el,i){
       var r=BT.rows[i];
-      items.push({ row:r.row, docNo:r.docNo, part:r.part, qty:el.querySelector('.bt-q').value, price:el.querySelector('.bt-p').value, cond:el.querySelector('.bt-c').value });
+      items.push({ row:r.row, docNo:r.docNo, part:r.part, actualPart:el.querySelector('.bt-ap').value.trim(), qty:el.querySelector('.bt-q').value, price:el.querySelector('.bt-p').value, cond:el.querySelector('.bt-c').value });
     });
     var now=$('bt-now').checked;
     if(now&&!$('bt-tech').value.trim()){ toast('กรุณากรอกชื่อช่างที่รับพัสดุ (จ่ายทันที)',true); $('bt-tech').focus(); return; }
@@ -3432,7 +3438,7 @@ function snWatch(id, getSeq){
     $('p-paydate').value=''; $('p-tail').value=''; $('p-tech').value=''; $('p-date').value=state.today||''; setNow(false);
     $('s-title').textContent = 'รับพัสดุ · '+r.docNo;
     rcvInfo(r); ppRcvBlock(r);
-    PF.forEach(function(id){ $(id).value=''; });
+    PF.forEach(function(id){ $(id).value=''; }); $('p-apart').value=''; $('p-aname').value=''; $('p-alt').open=false;
     snRule('p', r.type);
     resetRcvQty(r);
     $('s-bg').classList.add('on');
@@ -3470,12 +3476,23 @@ function snWatch(id, getSeq){
   });
   function calcRcv(){
     var r=state.curR; if(!r) return;
+    $('p-close').style.display = (r.remain>0 && r.qty-r.remain>0) ? 'inline-block' : 'none';
     var q=n($('p-qty').value);
     $('p-remain').value = fmtNum(Math.max(0, r.remain - q));
     $('p-hint').textContent = q > r.remain ? 'รับเกินที่เบิก: ระบบจะเพิ่มจำนวนเบิกเป็น '+fmtNum(r.qty + (q - r.remain))+' '+(r.unit||'') : '';
     $('p-total').value = $('p-price').value!=='' ? fmtNum(q*n($('p-price').value)) : '';
   }
   ['p-qty','p-price'].forEach(function(id){ $(id).addEventListener('input', calcRcv); });
+  $('p-close').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('p-close').click(); }); return; }
+    var r=state.curR; if(!r) return;
+    var why=prompt('ปิดใบเบิก '+r.docNo+' · เบิก '+fmtNum(r.qty)+' ได้รับ '+fmtNum(r.received)+' (ค้าง '+fmtNum(r.remain)+' จะไม่รอรับอีก)\nเหตุผล (ไม่บังคับ) เช่น TAI ปิดเอง:','TAI ปิดเอง');
+    if(why===null) return;
+    var b=this; busy(b,true);
+    run('closeRequisition',[{ docNo:r.docNo, part:r.part, reason:why, by:state.by }]).then(function(res){
+      $('s-bg').classList.remove('on'); toast('ปิดใบเบิกแล้ว: เบิก '+fmtNum(res.asked)+' ได้รับ '+fmtNum(res.got)); state.rcvDirty=false; loadRcv(); boot();
+    }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(b,false); });
+  });
   $('p-sn').addEventListener('input', snQty);
   snWatch('p-sn', function(){ var o=$('p-lot').options[$('p-lot').selectedIndex]; if(o&&o.dataset.k==='L'){ var l=state.lots[Number(o.dataset.i)]; return l?l.seq:0; } return 0; });
   snWatch('o-sn');
@@ -3488,7 +3505,7 @@ function snWatch(id, getSeq){
     var src=$('p-lot').value;
     var btn=$('p-submit'); busy(btn,true);
     run('submitReceive', [{
-      row:r.row, docNo:r.docNo, part:r.part, qty:$('p-qty').value, serial:$('p-sn').value,
+      row:r.row, docNo:r.docNo, part:r.part, actualPart:$('p-apart').value.trim(), actualName:$('p-aname').value.trim(), qty:$('p-qty').value, serial:$('p-sn').value,
       price:$('p-price').value, cond:$('p-cond').value,
       remark:$('p-remark').value, cardId:$('p-card').value,
       lotRow: src.indexOf('L:')===0 ? src.slice(2) : '', loanSeq: src.indexOf('B:')===0 ? src.slice(2) : '',
@@ -3499,6 +3516,7 @@ function snWatch(id, getSeq){
       if($('p-sn').value.trim()){
         // มี Serial: รับทีละชิ้น คงหน้าต่างไว้ให้กรอกชิ้นถัดไป
         var sn=$('p-sn').value;
+        if($('p-apart').value.trim()) r.part=$('p-apart').value.trim(); if($('p-aname').value.trim()) r.name=$('p-aname').value.trim(); $('p-apart').value=''; $('p-aname').value='';
         r.received += 1; r.remain = Math.max(0, r.remain-1);
         if(res.increasedTo) r.qty = res.increasedTo;
         state.rcvDirty = true;
