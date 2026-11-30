@@ -742,6 +742,19 @@ html[data-theme=dark] .pp-t{border-color:#24456e}
 #pc-bg .sheet .hd{position:sticky;top:-14px;z-index:3;background:var(--bg);margin:0 -6px 10px;padding:8px 6px}
 .pc-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .pc-tools .btn{margin:0;width:auto;padding:8px 14px}
+.tp-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.tp-f input,.tp-f select{width:100%;box-sizing:border-box;margin:0}
+.tp-f .wide{grid-column:1/-1}
+.tp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 8px}
+.tp-bar .btn{margin:0;width:auto;padding:8px 14px}
+.tp-r{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}
+.tp-r input{flex:none;width:22px;height:22px;margin:2px 0 0}
+.tp-r b{color:var(--navy,#0A2342)}
+.tp-r .pr{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:12px;background:#e3f3e8;color:#14683a;font-size:11.5px;font-weight:600;white-space:nowrap}
+#tp-ask{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:130;display:none;background:#0A2342;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#tp-ask.on{display:block}
+#tp-ask .row{display:flex;gap:8px;margin-top:10px}
+#tp-ask .btn{margin:0;flex:1;padding:10px}
 .pc-auto{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0;font-weight:400}
 .pc-auto input{width:auto;margin:0}
 .pc-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
@@ -936,6 +949,8 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <div class="dr-sec dr-in" style="--i:1">งานพิเศษ</div>
   <button class="dr-it dr-in" id="pc-btn" style="--i:2"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>ภาพรวมคลัง (จอคอม)</button>
   <button class="dr-it dr-in" id="kt-btn" style="--i:2"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a3 3 0 013-3h0a3 3 0 013 3v2M3 13h18"/></svg>FLY AWAY KIT</button>
+  <button class="dr-it dr-in" id="tp-btn" style="--i:2"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>พิมพ์ป้ายหลายใบ</button>
+  <button class="dr-it dr-in" id="dq-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg>ตรวจข้อมูล<span class="ex" id="dr-dq-n" style="opacity:1;color:#ff9a9a;font-weight:700"></span></button>
   <button class="dr-it dr-in" id="cnt-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ตรวจนับพัสดุ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
   <div class="dr-sec dr-in" style="--i:4">ข้อมูล</div>
   <button class="dr-it dr-in" id="his-btn" style="--i:5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
@@ -1802,6 +1817,24 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 
 <div id="toast"></div>
 
+<!-- ===== sheet: พิมพ์ป้ายหลายใบ ===== -->
+<div class="sheet-bg" id="tp-bg">
+  <div class="sheet">
+    <div class="hd"><b>พิมพ์ป้ายหลายใบ (ทอ.๑๔๑ ก. + QR)</b><button class="x" id="tp-x" aria-label="ปิด">×</button></div>
+    <div class="tp-f">
+      <input id="tp-q" class="wide" type="search" placeholder="ค้นหา P/N / ชื่อ / S/N" autocomplete="off">
+      <input id="tp-loc" list="tp-locs" placeholder="ที่เก็บ เช่น 2B หรือ A1" autocomplete="off">
+      <select id="tp-type" aria-label="ประเภท"><option value="">ทุกประเภท</option><option value="LRU">LRU</option><option value="SP">SP</option></select>
+      <select id="tp-pr" class="wide" aria-label="สถานะพิมพ์"><option value="new">ยังไม่เคยพิมพ์ป้าย QR</option><option value="">ทุกรายการ</option><option value="done">พิมพ์ป้าย QR แล้ว</option></select>
+    </div>
+    <datalist id="tp-locs"></datalist>
+    <div class="meta" id="tp-sum"></div>
+    <div class="tp-bar"><button class="btn ghost sm" id="tp-all" type="button">เลือกทั้งหมดที่แสดง</button><button class="btn ghost sm" id="tp-none" type="button">ล้างที่เลือก</button><button class="btn sm" id="tp-go" type="button">พิมพ์</button></div>
+    <div id="tp-list"></div>
+  </div>
+</div>
+<div id="tp-ask"><div id="tp-ask-t"></div><div class="row"><button class="btn" id="tp-ask-y" type="button">บันทึกว่าพิมพ์แล้ว</button><button class="btn ghost" id="tp-ask-n" type="button">ไม่ใช่</button></div></div>
+
 <!-- ===== รูปพัสดุ: ครอบรูป / ดูรูป ===== -->
 <input type="file" id="pp-file" accept="image/*" style="display:none">
 <div class="sheet-bg" id="pp-bg">
@@ -1942,7 +1975,7 @@ function snWatch(id, getSeq){
     getDocInfo:['p_seq'], getHistory:['p_kind','p_limit'], getIssuedSerials:['p_part'], getLoansForPart:['p_part','p_name'],
     getNextReturnNo:['date_iso'], getOpeningLots:['p_part','p_name'], getSerialHistory:['p_serial'], getWarrantyList:['days']
   };
-  var SUPA_NOARG = { getPartPhotos:1, getPcSummary:1, getDq:1, getAwaitingDoc:1, getAwaitingReq:1, getBootstrap:1, getClaims:1, getLoans:1, getPendingIssue:1, getPendingReceive:1,
+  var SUPA_NOARG = { getTagPrints:1, getPartPhotos:1, getPcSummary:1, getDq:1, getAwaitingDoc:1, getAwaitingReq:1, getBootstrap:1, getClaims:1, getLoans:1, getPendingIssue:1, getPendingReceive:1,
     getReconcile:1, getTciInbox:1, getReturnable:1, getShelfMap:1, getStock:1, getSystemHealth:1, scanDuplicateSerials:1 };
   function supaName(fn){ return 'rpc_' + fn.replace(/[A-Z]/g, function(c){ return '_' + c.toLowerCase(); }); }
   function supaTransport(fn, args){
@@ -3840,9 +3873,9 @@ var QR=(function(){
     }).join('');
     setPage('A4 portrait','0');
     document.body.classList.add('printing');
-    var done=function(){ document.body.classList.remove('printing'); window.removeEventListener('afterprint',done); };
+    var done=function(){ document.body.classList.remove('printing'); window.removeEventListener('afterprint',done); tpAsk(list.map(function(l){ return l.seq; })); };
     window.addEventListener('afterprint',done);
-    setTimeout(function(){ try{ window.print(); }catch(err){ done(); toast('เครื่องนี้พิมพ์จากหน้าเว็บไม่ได้ ลองเปิดจากเบราว์เซอร์',true); } },250);
+    setTimeout(function(){ try{ window.print(); }catch(err){ document.body.classList.remove('printing'); window.removeEventListener('afterprint',done); toast('เครื่องนี้พิมพ์จากหน้าเว็บไม่ได้ ลองเปิดจากเบราว์เซอร์',true); } },250);
   }
   function tgBar(){
     var n=Object.keys(TG.sel).length, b=$('tg-bar'); if(!b) return;
@@ -4761,7 +4794,7 @@ var QR=(function(){
   /* ---------- ตรวจข้อมูล: เติมแถวนำเข้าที่ไม่มีเครื่อง/S/N + ดู Part ที่เขียนต่างกัน ---------- */
   var DQ={d:null,tab:'ret',cur:null};
   function dqNeed(){ return DQ.d ? DQ.d.ret.length+DQ.d.leg.length : null; }
-  function dqBadge(){ var n=dqNeed(), e=document.getElementById('rl-dq-n'); if(e) e.textContent=n?'('+n+')':''; window.__dqN=n; }
+  function dqBadge(){ var n=dqNeed(), e=document.getElementById('rl-dq-n'); if(e) e.textContent=n?'('+n+')':''; var e2=document.getElementById('dr-dq-n'); if(e2) e2.textContent=n?'('+n+')':''; window.__dqN=n; }
   function dqCount(){ run('getDq',[]).then(function(d){ DQ.d=d; dqBadge(); }).catch(function(){}); }
   window.__dqCount=dqCount;
   function dqOpen(){ $('dq-bg').classList.add('on'); $('dq-bg').firstElementChild.scrollTop=0; $('dq-body').innerHTML='<div class="empty"><span class="spin"></span></div>';
@@ -5028,6 +5061,79 @@ var QR=(function(){
   ['x-bg','s-bg','fi-bg','o-bg'].forEach(function(id){
     new MutationObserver(function(){ if(!$(id).classList.contains('on') && pcOn()) setTimeout(function(){ if(pcOn()) pcLoad(); },700); }).observe($(id),{attributes:true,attributeFilter:['class']});
   });
+  /* ---------- พิมพ์ป้ายหลายใบ + บันทึกว่าพิมพ์ QR แล้ว ---------- */
+  var TP={sel:{},rows:[],pr:{},ask:null};
+  function tpLotMap(){
+    state.lotMap = {};
+    (state.stk||[]).forEach(function(g){ g.lots.forEach(function(l){
+      state.lotMap[l.seq] = { seq:l.seq, part:g.part, name:g.name, unit:g.unit, serial:l.serial, qty:l.qty, type:l.type, location:l.location, recv:l.recv||'', kit:l.kit||'', source:l.docNo, issRow:l.issRow, issSeq:l.issSeq, machine:l.machine, grp:l.grp||'' };
+    }); });
+  }
+  function tpOpen(){
+    $('tp-bg').classList.add('on'); $('tp-bg').firstElementChild.scrollTop=0;
+    $('tp-list').innerHTML='<div class="empty"><span class="spin"></span></div>';
+    Promise.all([run('getStock'), run('getTagPrints')]).then(function(r){
+      state.stk=r[0]; TP.pr=r[1]||{}; tpLotMap();
+      TP.rows=[]; var locs={};
+      (state.stk||[]).forEach(function(g){ g.lots.forEach(function(l){ TP.rows.push({ seq:l.seq, part:g.part, name:g.name, serial:l.serial||'', qty:l.qty, unit:g.unit||'', loc:l.location||'', type:l.type||'' }); if(l.location) locs[l.location]=1; }); });
+      TP.rows.sort(function(a,b){ return (a.loc||'~').localeCompare(b.loc||'~','th',{numeric:true}) || String(a.part).localeCompare(String(b.part),'th',{numeric:true}); });
+      $('tp-locs').innerHTML=Object.keys(locs).sort(function(a,b){ return a.localeCompare(b,'th',{numeric:true}); }).slice(0,400).map(function(x){ return '<option value="'+esc(x)+'">'; }).join('');
+      tpRender();
+    }).catch(function(e){ $('tp-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
+  }
+  function tpFiltered(){
+    var q=$('tp-q').value.trim(), lc=$('tp-loc').value.trim().toLowerCase(), ty=$('tp-type').value, pr=$('tp-pr').value;
+    return TP.rows.filter(function(x){
+      if(q && !qm(x.part+' '+x.name+' '+x.serial+' '+x.loc,q)) return false;
+      if(lc && x.loc.toLowerCase().indexOf(lc)<0) return false;
+      if(ty && x.type.replace(/\(TCI\)$/,'')!==ty) return false;
+      if(pr==='new' && TP.pr[x.seq]) return false;
+      if(pr==='done' && !TP.pr[x.seq]) return false;
+      return true;
+    });
+  }
+  function tpFmtD(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m ? Number(m[3])+'/'+Number(m[2])+'/'+(Number(m[1])+543-2500) : ''; }
+  function tpRender(){
+    var rows=tpFiltered(), n=Object.keys(TP.sel).length, MAX=300;
+    $('tp-sum').textContent='แสดง '+rows.length+' ล็อต · เลือกแล้ว '+n+' ใบ ('+Math.ceil(n/3)+' แผ่น A4)'+(rows.length>MAX?' · แสดงรายการแค่ '+MAX+' แรก (กรองเพิ่มเพื่อดูส่วนที่เหลือ)':'');
+    $('tp-go').textContent='พิมพ์ '+n+' ใบ'; $('tp-go').disabled=!n;
+    $('tp-list').innerHTML = rows.length ? rows.slice(0,MAX).map(function(x){
+      return '<label class="tp-r"><input type="checkbox" data-tpc="'+x.seq+'"'+(TP.sel[x.seq]?' checked':'')+'><span><b>'+esc(x.part)+'</b> · '+esc(x.name)+
+        '<br><span class="meta">'+(x.serial?'S/N '+esc(x.serial)+' · ':'')+fmtNum(x.qty)+' '+esc(x.unit)+(x.loc?' · '+esc(x.loc):'')+(TP.pr[x.seq]?'<span class="pr">พิมพ์ QR แล้ว '+tpFmtD(TP.pr[x.seq])+'</span>':'')+'</span></span></label>';
+    }).join('') : emp('search','ไม่พบรายการตามตัวกรอง');
+  }
+  ['tp-q','tp-loc'].forEach(function(id){ var t; $(id).addEventListener('input', function(){ clearTimeout(t); t=setTimeout(tpRender,200); }); });
+  ['tp-type','tp-pr'].forEach(function(id){ $(id).addEventListener('change', tpRender); });
+  $('tp-list').addEventListener('change', function(e){ var c=e.target.closest('[data-tpc]'); if(!c) return; if(c.checked) TP.sel[c.dataset.tpc]=1; else delete TP.sel[c.dataset.tpc]; tpRender(); });
+  $('tp-all').addEventListener('click', function(){ tpFiltered().forEach(function(x){ TP.sel[x.seq]=1; }); tpRender(); });
+  $('tp-none').addEventListener('click', function(){ TP.sel={}; tpRender(); });
+  $('tp-go').addEventListener('click', function(){
+    var seqs=Object.keys(TP.sel).map(Number); if(!seqs.length) return;
+    if(seqs.length>150){ toast('พิมพ์ได้ครั้งละไม่เกิน 150 ใบ (50 แผ่น) กรองหรือเลือกใหม่เป็นรอบๆ',true); return; }
+    printTags(seqs);
+  });
+  $('tp-x').addEventListener('click', function(){ $('tp-bg').classList.remove('on'); });
+  $('tp-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
+  $('tp-btn').addEventListener('click', tpOpen);
+  $('dq-btn').addEventListener('click', function(){ if(window.__dqOpen) window.__dqOpen(); });
+  /* หลังพิมพ์เสร็จ ถามว่าบันทึกว่าพิมพ์แล้วไหม (กันบันทึกผิดตอนกดยกเลิกหน้าพิมพ์) */
+  function tpAsk(seqs){
+    if(!seqs||!seqs.length) return; TP.ask=seqs;
+    $('tp-ask-t').textContent='พิมพ์ป้าย '+seqs.length+' ใบ เรียบร้อยแล้วใช่ไหม? บันทึกไว้ว่าล็อตเหล่านี้พิมพ์ QR แล้ว';
+    $('tp-ask').classList.add('on');
+  }
+  $('tp-ask-n').addEventListener('click', function(){ TP.ask=null; $('tp-ask').classList.remove('on'); });
+  $('tp-ask-y').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('tp-ask-y').click(); }); return; }
+    var seqs=TP.ask; if(!seqs) return; var btn=$('tp-ask-y'); busy(btn,true);
+    run('markTagsPrinted',[{ seqs:seqs, by:state.by }]).then(function(res){
+      var t=tgDate0(); seqs.forEach(function(x){ TP.pr[x]=t; delete TP.sel[x]; });
+      TP.ask=null; $('tp-ask').classList.remove('on'); toast('บันทึกว่าพิมพ์ QR แล้ว '+seqs.length+' ใบ');
+      if($('tp-bg').classList.contains('on')) tpRender();
+    }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
+  });
+  function tgDate0(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
   /* สแกน QR จากป้าย ทอ.๑๔๑ ก. : เปิดลิงก์ ?l=<เลขล็อต> แล้วเปิดหน้าจ่ายของล็อตนั้นทันที */
   function scanLot(){
     var m=/[?&]l=(\d+)/.exec(location.search); if(!m) return; var seq=Number(m[1]);
@@ -5907,10 +6013,8 @@ var QR=(function(){
   }
   act('rl-tj',function(){ if(window.__tjOpen) window.__tjOpen(); },'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/></svg>','งาน TCI');
   act('rl-db','db-btn',SV.db,'แดชบอร์ด');
-  act('rl-pc',function(){ if(window.__pcOpen) window.__pcOpen(); },'<svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>','ภาพรวมคลัง (จอคอม)');
   act('rl-kt',function(){ if(window.__ktOpen) window.__ktOpen(); },'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a3 3 0 013-3h0a3 3 0 013 3v2M3 13h18"/></svg>','FLY AWAY KIT');
   act('rl-dw','dw-btn',SV.dw,'รอเอกสาร TAI','<em id="rl-dw-n"></em>');
-  act('rl-dq',function(){ if(window.__dqOpen) window.__dqOpen(); },'<svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg>','ตรวจข้อมูล','<em id="rl-dq-n"></em>');
   var ft=document.createElement('div'); ft.className='rl-ft';
   ft.innerHTML='<button type="button" class="rl-who" id="rl-who"><span class="rl-av" id="rl-av">?</span><span style="min-width:0"><b id="rl-name">ยังไม่ได้ตั้งชื่อ</b><small>แตะเพื่อเปลี่ยนชื่อ</small></span></button><button type="button" class="rl-rf" id="rl-rf" aria-label="รีเฟรช">'+SV.rf+'</button>';
   nav.appendChild(ft);
