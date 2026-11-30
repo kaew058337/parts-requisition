@@ -3717,9 +3717,85 @@ function snWatch(id, getSeq){
     });
   })();
 
+/* ตัวสร้าง QR Code (โหมดไบต์, ECC L/M/Q, เวอร์ชัน 1-6 (ทดสอบสแกนแล้ว)) เขียนเอง ไม่ใช้ไลบรารีภายนอก */
+var QR=(function(){
+  var ECCW={L:[0,7,10,15,20,26,18,20,24,30,18],M:[0,10,16,26,18,24,16,18,22,22,26],Q:[0,13,22,18,26,18,24,18,22,20,24]};
+  var NBLK={L:[0,1,1,1,1,1,2,2,2,2,4],M:[0,1,1,1,2,2,4,4,4,5,5],Q:[0,1,1,2,2,4,4,6,6,8,8]};
+  var FMT={L:1,M:0,Q:3};
+  function rawModules(v){ var r=(16*v+128)*v+64; if(v>=2){ var n=Math.floor(v/7)+2; r-=(25*n-10)*n-55; if(v>=7) r-=36; } return r; }
+  function dataCw(v,e){ return Math.floor(rawModules(v)/8)-ECCW[e][v]*NBLK[e][v]; }
+  function gmul(x,y){ var z=0; for(var i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z; }
+  function rsDiv(d){ var r=[],i,j; for(i=0;i<d-1;i++) r.push(0); r.push(1); var root=1;
+    for(i=0;i<d;i++){ for(j=0;j<d;j++){ r[j]=gmul(r[j],root); if(j+1<d) r[j]^=r[j+1]; } root=gmul(root,2); } return r; }
+  function rsRem(data,div){ var r=div.map(function(){return 0;}); data.forEach(function(b){ var f=b^r.shift(); r.push(0); div.forEach(function(c,i){ r[i]^=gmul(c,f); }); }); return r; }
+  function alignPos(v){ if(v===1) return []; var n=Math.floor(v/7)+2, size=v*4+17, step=Math.ceil((v*8+n*3+5)/(n*4-2))*2, res=[6];
+    for(var pos=size-7;res.length<n;pos-=step) res.splice(1,0,pos); return res; }
+  function make(text,ecc){
+    ecc=ecc||'M';
+    var bytes=[]; var u=unescape(encodeURIComponent(text)); for(var i=0;i<u.length;i++) bytes.push(u.charCodeAt(i));
+    var ver=1; for(;ver<=6;ver++){ var cc=ver<10?8:16; if(4+cc+bytes.length*8<=dataCw(ver,ecc)*8) break; }
+    if(ver>6) throw new Error('ข้อความยาวเกินไปสำหรับ QR');
+    var bits=[]; function put(v,n){ for(var i=n-1;i>=0;i--) bits.push((v>>>i)&1); }
+    put(4,4); put(bytes.length,ver<10?8:16); bytes.forEach(function(b){ put(b,8); });
+    var cap=dataCw(ver,ecc)*8; put(0,Math.min(4,cap-bits.length)); while(bits.length%8) bits.push(0);
+    for(var pad=0xEC;bits.length<cap;pad^=0xEC^0x11) put(pad,8);
+    var data=[]; for(i=0;i<bits.length;i+=8){ var b=0; for(var k=0;k<8;k++) b=(b<<1)|bits[i+k]; data.push(b); }
+    // แบ่งบล็อก + ECC
+    var nb=NBLK[ecc][ver], el=ECCW[ecc][ver], raw=Math.floor(rawModules(ver)/8), ns=nb-raw%nb, sl=Math.floor(raw/nb), div=rsDiv(el), blocks=[], p=0;
+    for(i=0;i<nb;i++){ var dl=sl-el+(i<ns?0:1), dat=data.slice(p,p+dl); p+=dl; var er=rsRem(dat,div); if(i<ns) dat.push(0); blocks.push(dat.concat(er)); }
+    var all=[]; for(i=0;i<blocks[0].length;i++) blocks.forEach(function(bl,j){ if(i!==sl-el||j>=ns) all.push(bl[i]); });
+    var size=ver*4+17, m=[],fn=[],x,y; for(y=0;y<size;y++){ m.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    function sf(x,y,v){ m[y][x]=!!v; fn[y][x]=true; }
+    for(i=0;i<size;i++){ sf(6,i,i%2===0); sf(i,6,i%2===0); }
+    [[3,3],[size-4,3],[3,size-4]].forEach(function(c){ for(var dy=-4;dy<=4;dy++) for(var dx=-4;dx<=4;dx++){ var d=Math.max(Math.abs(dx),Math.abs(dy)),xx=c[0]+dx,yy=c[1]+dy; if(xx>=0&&xx<size&&yy>=0&&yy<size) sf(xx,yy,d!==2&&d!==4); } });
+    var ap=alignPos(ver), na=ap.length;
+    for(i=0;i<na;i++) for(var j=0;j<na;j++){ if((i===0&&j===0)||(i===0&&j===na-1)||(i===na-1&&j===0)) continue;
+      for(var dy=-2;dy<=2;dy++) for(var dx=-2;dx<=2;dx++) sf(ap[i]+dx,ap[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); }
+    function fmt(mask){ var d=(FMT[ecc]<<3)|mask, r=d; for(var i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); var bt=((d<<10)|r)^0x5412;
+      function g(i){ return ((bt>>>i)&1)!==0; }
+      for(i=0;i<=5;i++) sf(8,i,g(i)); sf(8,7,g(6)); sf(8,8,g(7)); sf(7,8,g(8)); for(i=9;i<15;i++) sf(14-i,8,g(i));
+      for(i=0;i<8;i++) sf(size-1-i,8,g(i)); for(i=8;i<15;i++) sf(8,size-15+i,g(i)); sf(8,size-8,true); }
+    fmt(0);
+    if(ver>=7){ var r=ver; for(i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1F25); var vb=(ver<<12)|r;
+      for(i=0;i<18;i++){ var c=((vb>>>i)&1)!==0, a=size-11+i%3, b2=Math.floor(i/3); sf(a,b2,c); sf(b2,a,c); } }
+    // วางข้อมูล
+    var idx=0; for(var right=size-1;right>=1;right-=2){ if(right===6) right=5;
+      for(var vert=0;vert<size;vert++) for(j=0;j<2;j++){ x=right-j; var up=((right+1)&2)===0; y=up?size-1-vert:vert;
+        if(!fn[y][x]&&idx<all.length*8){ m[y][x]=((all[idx>>>3]>>>(7-(idx&7)))&1)!==0; idx++; } } }
+    function maskFn(k,x,y){ switch(k){case 0:return (x+y)%2===0;case 1:return y%2===0;case 2:return x%3===0;case 3:return (x+y)%3===0;
+      case 4:return (Math.floor(x/3)+Math.floor(y/2))%2===0;case 5:return x*y%2+x*y%3===0;case 6:return (x*y%2+x*y%3)%2===0;default:return ((x+y)%2+x*y%3)%2===0;} }
+    function applyMask(k){ for(var y=0;y<size;y++) for(var x=0;x<size;x++) if(!fn[y][x]&&maskFn(k,x,y)) m[y][x]=!m[y][x]; }
+    function penalty(){ var s=0,x,y,run,k,dark=0;
+      function line(get){ run=1; for(var i=1;i<size;i++){ if(get(i)===get(i-1)) run++; else { if(run>=5) s+=3+run-5; run=1; } } if(run>=5) s+=3+run-5;
+        var str=''; for(var i=0;i<size;i++) str+=get(i)?'1':'0'; var pa=['10111010000','00001011101']; pa.forEach(function(q){ var at=-1; while((at=str.indexOf(q,at+1))>=0) s+=40; }); }
+      for(y=0;y<size;y++) line(function(i){return m[y][i];});
+      for(x=0;x<size;x++) line(function(i){return m[i][x];});
+      for(y=0;y<size-1;y++) for(x=0;x<size-1;x++){ var c=m[y][x]; if(c===m[y][x+1]&&c===m[y+1][x]&&c===m[y+1][x+1]) s+=3; }
+      for(y=0;y<size;y++) for(x=0;x<size;x++) if(m[y][x]) dark++;
+      k=Math.ceil(Math.abs(dark*20-size*size*10)/(size*size))-1; s+=k*10; return s; }
+    var best=0,bp=1e9; for(var mk=0;mk<8;mk++){ applyMask(mk); fmt(mk); var pn=penalty(); if(pn<bp){ bp=pn; best=mk; } applyMask(mk); }
+    applyMask(best); fmt(best);
+    return {size:size,ver:ver,m:m};
+  }
+  /* SVG: โมดูลสีดำเป็น path เดียว มีเส้นขอบว่าง (quiet zone) q โมดูลรอบด้าน */
+  function svg(text,ecc,q){ q=q==null?1:q; var r=make(text,ecc), n=r.size+q*2, d='';
+    for(var y=0;y<r.size;y++){ var x=0; while(x<r.size){ if(r.m[y][x]){ var s=x; while(x<r.size&&r.m[y][x]) x++; d+='M'+(s+q)+' '+(y+q)+'h'+(x-s)+'v1h-'+(x-s)+'z'; } else x++; } }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges" style="display:block;width:100%;height:100%"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'; }
+  return {make:make,svg:svg};
+})();
+
   /* ---------- ป้ายกำกับพัสดุดี (แบบ ทอ.๑๔๑ ก.) 15 x 8.5 ซม. : A4 แนวตั้ง 3 ใบ/แผ่น ---------- */
   function tgDate(){ var d=new Date(); return d.getDate()+' '+TH_MON[d.getMonth()]+' '+(d.getFullYear()+543); }
   /* พิกัดทั้งหมดเป็นมม. วัดจากรูปป้ายจริง (ป้ายกว้าง 150 สูง 85 มม. หัวป้ายมีรู อยู่ซ้าย) */
+  /* QR ในช่องว่างขวา (ใต้ช่อง หน่วยนับ ข้างช่องใบสั่ง): สแกนด้วยกล้องมือถือเพื่อเปิดหน้าจ่ายของล็อตนี้ */
+  function tagQr(l){
+    if(!l||!l.seq) return '';
+    try{
+      var url=location.origin+'/?l='+l.seq;
+      return '<i style="left:121.5mm;top:46.6mm;width:15.6mm;height:15.6mm">'+QR.svg(url,'M',1)+'</i>'+
+        '<i style="left:121.3mm;top:62.3mm;width:16mm;text-align:center;font-size:7pt;line-height:3mm"><b style="margin:0">#'+l.seq+'</b></i>';
+    }catch(e){ return ''; }
+  }
   function tagHtml(l,dt){
     var q=(l.qty===0||l.qty)?fmtNum(l.qty):'';
     function T(x,y,w,inner,cls,st){ return '<i'+(cls?' class="'+cls+'"':'')+' style="left:'+x+'mm;top:'+y+'mm;width:'+w+'mm;'+(st||'')+'">'+inner+'</i>'; }
@@ -3728,8 +3804,8 @@ function snWatch(id, getSeq){
     var svg='<svg viewBox="0 0 150 85"><path d="M19.8 .2H149.8V84.8H13.6L.2 68.6V20.2Z" fill="none" stroke="#777" stroke-width=".25" stroke-dasharray="1.2 .8"/>'+
       '<circle cx="11.7" cy="42.1" r="3" fill="none" stroke="#777" stroke-width=".25"/>'+
       '<g stroke="#000" stroke-width=".4" stroke-linecap="square">'+
-      ln(20.8,13.5,137.7,13.5)+ln(20.8,27.1,137.5,27.1)+ln(20.8,34.8,137.5,34.8)+ln(20.8,45.2,137.5,45.2)+
-      ln(20.8,55.3,121.1,55.3)+ln(20.8,65.1,121.1,65.1)+ln(20.8,78.6,61.1,78.6)+ln(61.1,76.6,137.5,76.6)+
+      ln(20.8,13.5,137.5,13.5)+ln(20.8,27.1,137.5,27.1)+ln(20.8,34.8,137.5,34.8)+ln(20.8,45.2,137.5,45.2)+
+      ln(20.8,55.3,121.1,55.3)+ln(20.8,65.1,121.1,65.1)+ln(20.8,78.6,137.5,78.6)+ln(137.5,13.5,137.5,78.6)+
       ln(20.8,13.5,20.8,78.6)+ln(61.1,34.8,61.1,45.2)+ln(61.1,65.1,61.1,78.6)+
       ln(86.5,45.2,86.5,55.3)+ln(103.8,45.2,103.8,55.3)+ln(121.1,45.2,121.1,65.1)+'</g></svg>';
     return '<div class="tg">'+svg+
@@ -3745,6 +3821,7 @@ function snWatch(id, getSeq){
       T(22,56.6,98,B('ใบสั่งหรือสัญญาหรือเลขงานที่'))+
       T(23,66.9,37,B('วัน เดือน ปี'))+T(23,72.4,37,esc(dt),'c')+
       T(62.9,66.3,74,B('ผู้ตรวจ'))+T(62.9,72.1,74,B('(ลงชื่อ)')+esc(l.recv),'c')+
+      tagQr(l)+
       '</div>';
   }
   function printTags(seqs){
@@ -4944,6 +5021,23 @@ function snWatch(id, getSeq){
   ['x-bg','s-bg','fi-bg','o-bg'].forEach(function(id){
     new MutationObserver(function(){ if(!$(id).classList.contains('on') && pcOn()) setTimeout(function(){ if(pcOn()) pcLoad(); },700); }).observe($(id),{attributes:true,attributeFilter:['class']});
   });
+  /* สแกน QR จากป้าย ทอ.๑๔๑ ก. : เปิดลิงก์ ?l=<เลขล็อต> แล้วเปิดหน้าจ่ายของล็อตนั้นทันที */
+  function scanLot(){
+    var m=/[?&]l=(\d+)/.exec(location.search); if(!m) return; var seq=Number(m[1]);
+    try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}
+    toast('กำลังเปิดล็อต #'+seq+' จากป้าย…');
+    state.stkMode='stock'; show('stk');
+    run('getStock').then(function(rows){
+      state.stk=rows; renderStock();
+      var hit=null; (rows||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.seq===seq) hit=l; }); });
+      var l=state.lotMap&&state.lotMap[seq];
+      if(!hit||!l){ toast('ไม่พบล็อต #'+seq+' ในคลัง (อาจจ่ายออกไปแล้ว) ลองดูที่หน้า ประวัติ',true); return; }
+      if(hit.free){ openFromLot(l); return; }
+      if(l.issRow){ state.fromStock=true; openIssue({ row:l.issRow, seq:l.issSeq, docNo:l.source, part:l.part, name:l.name, serial:l.serial, type:l.type, qty:l.qty, unit:l.unit, machine:l.machine, issue:'' }); return; }
+      toast('ล็อต #'+seq+' ยังไม่พร้อมจ่าย (รอตรวจรับ) เปิดจากหน้าคลังแทน',true);
+    }).catch(function(e){ toast(e.message,true); });
+  }
+  if(/[?&]l=\d+/.test(location.search)) setTimeout(scanLot,1600);
   /* เปิดอัตโนมัติ: ?pc=1 หรือ เปิดแอปที่ติดตั้งบนคอมและติ๊กไว้ */
   try{
     var pcStand = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
