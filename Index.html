@@ -2521,7 +2521,7 @@ function snWatch(id, getSeq){
       var first=4;
       rows.forEach(function(r,i){
         var n=first+i, row=ws.getRow(n);
-        var vals=[i+1,r.part,r.name,r.doc||'',thQty(r.qty),r.unit,thMoney(r.price),thMoney(r.total),r.remark];
+        var vals=[thDigits(i+1),r.part,r.name,r.doc||'',thQty(r.qty),r.unit,thMoney(r.price),thMoney(r.total),r.remark];
         if(isL) vals.push(r.serial?('S/N '+r.serial):'');
         vals.forEach(function(v,k){
           var c=row.getCell(k+1); c.value=v; c.border=bd;
