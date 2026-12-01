@@ -2505,6 +2505,9 @@ function snWatch(id, getSeq){
       document.head.appendChild(sc);
     });
   }
+  function thDigits(t){ return String(t).replace(/[0-9]/g,function(c){ return '๐๑๒๓๔๕๖๗๘๙'.charAt(Number(c)); }); }
+  function thMoney(n){ return thDigits((Math.round(Number(n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})); }
+  function thQty(n){ return thDigits(String(Math.round(Number(n||0)*1000)/1000)); }
   function mrBuild(X,d){
     var wb=new X.Workbook(); wb.creator='ระบบเบิกจ่ายพัสดุ';
     var FN='TH SarabunPSK';
@@ -2525,19 +2528,18 @@ function snWatch(id, getSeq){
       var first=4;
       rows.forEach(function(r,i){
         var n=first+i, row=ws.getRow(n);
-        var vals=[i+1,r.part,r.name,r.doc||'',r.qty,r.unit,r.price,{formula:'E'+n+'*G'+n,result:r.total},r.remark];
+        var vals=[i+1,r.part,r.name,r.doc||'',thQty(r.qty),r.unit,thMoney(r.price),thMoney(r.total),r.remark];
         if(isL) vals.push(r.serial?('S/N '+r.serial):'');
         vals.forEach(function(v,k){
           var c=row.getCell(k+1); c.value=v; c.border=bd;
           c.font=font(k===9?{color:{argb:'FFFF0000'}}:{});
           c.alignment={horizontal:(k===1||k===2)?'left':'center',vertical:'middle',wrapText:(k===2||k===3||k===9)};
-          if(k===6||k===7) c.numFmt='#,##0.00';
         });
         row.height=24;
       });
       var last=first+rows.length-1, tr=last+1;
       var lab=ws.getCell(tr,7); lab.value='รวมเงิน (บาท)'; lab.font=font(); lab.alignment={horizontal:'center',vertical:'middle'}; lab.border=bd;
-      var sum=ws.getCell(tr,8); sum.value=rows.length?{formula:'SUM(H'+first+':H'+last+')',result:rows.reduce(function(a,r){ return a+r.total; },0)}:0; sum.numFmt='#,##0.00'; sum.font=font(); sum.alignment={horizontal:'center',vertical:'middle'}; sum.border=bd;
+      var sum=ws.getCell(tr,8); sum.value=thMoney(rows.reduce(function(a,r){ return a+Math.round(r.total*100); },0)/100); sum.font=font(); sum.alignment={horizontal:'center',vertical:'middle'}; sum.border=bd;
       ws.getRow(tr).height=24;
       var f1=tr+2;
       ws.mergeCells(f1,3,f1,7); ws.mergeCells(f1+1,3,f1+1,7); ws.mergeCells(f1+2,4,f1+2,nc);
