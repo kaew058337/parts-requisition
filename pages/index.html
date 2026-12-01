@@ -1397,6 +1397,15 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 </div>
 
 <!-- ===== sheet: แก้ไขพัสดุในคลัง ===== -->
+<div class="sheet-bg" id="ty-bg">
+  <div class="sheet">
+    <div class="hd"><b>เปลี่ยนประเภทพัสดุ</b><button class="x" id="ty-x" aria-label="ปิด">×</button></div>
+    <div class="info" id="ty-info"></div>
+    <label>ประเภทพัสดุ</label><select id="ty-type"><option>LRU</option><option>SP</option><option>LRU(TCI)</option><option>SP(TCI)</option></select>
+    <div class="meta" style="margin:6px 0">แก้ได้แม้จ่ายไปแล้ว · ระบบจะแก้ทั้งใบเบิกและรายการรับ เพื่อให้รายงานสิ้นเปลืองตรงกัน</div>
+    <button class="btn" id="ty-submit">บันทึก</button>
+  </div>
+</div>
 <div class="sheet-bg" id="ed-bg">
   <div class="sheet">
     <div class="hd"><b>แก้ไขพัสดุในคลัง</b><button class="x" id="ed-x" aria-label="ปิด">×</button></div>
@@ -4585,7 +4594,7 @@ var QR=(function(){
         var st=reqState(r[7]);
         chip = st==='cancel' ? '<span class="chip bad">ยกเลิก</span>' : '<span class="chip '+(st==='paid'?'ok':'')+'">'+(st==='paid'?'จ่ายแล้ว':'ค้างจ่าย')+'</span>';
         if(st!=='cancel'){
-          btns = '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-pi="'+ri+'">พิมพ์ใบเบิก</button>'+
+          btns = '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-pi="'+ri+'">พิมพ์ใบเบิก</button><button class="btn ghost sm" data-ty="'+ri+'">เปลี่ยนประเภท</button>'+
             (st==='open' ? '<button class="btn ghost sm" data-ed="'+ri+'">แก้ไข</button><button class="btn ghost danger sm" data-cx="'+ri+'">ยกเลิก</button>' : '')+'</div>';
         }
       }
@@ -4652,6 +4661,27 @@ var QR=(function(){
     }]).then(function(res){
       $('e-bg').classList.remove('on');
       toast(res.changed ? 'แก้ไขใบเบิกแล้ว' : 'ไม่มีการเปลี่ยนแปลง');
+      loadHistory(); boot();
+    }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
+  });
+
+  /* ---------- เปลี่ยนประเภทพัสดุ (แม้จ่ายแล้ว) ---------- */
+  var TY=null;
+  function openTy(r){
+    if(!r) return; TY=r;
+    $('ty-info').innerHTML='<b>'+esc(r[3])+'</b><br><span class="meta">'+esc(r[2])+' · '+esc(r[1])+' · ประเภทปัจจุบัน '+esc(r[14]||'-')+'</span>';
+    $('ty-type').value=r[14]||'LRU';
+    $('ty-bg').classList.add('on');
+  }
+  $('ty-x').addEventListener('click', function(){ $('ty-bg').classList.remove('on'); });
+  $('ty-bg').addEventListener('click', function(ev){ if(ev.target===this) this.classList.remove('on'); });
+  $('ty-submit').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('ty-submit').click(); }); return; }
+    if(!TY) return;
+    var btn=this; busy(btn,true);
+    run('setDocType',[{ docNo:TY[1], type:$('ty-type').value, by:state.by }]).then(function(res){
+      $('ty-bg').classList.remove('on');
+      toast('เปลี่ยนเป็น '+res.type+' แล้ว (ใบเบิก '+res.req+' · รับ '+res.rcv+' แถว)');
       loadHistory(); boot();
     }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
   });
@@ -4738,6 +4768,7 @@ var QR=(function(){
     if(di){ var rd=state.histRows[Number(di.dataset.di)]; if(!rd) return;
       run('getDocInfo',[rd[0]]).then(function(row){ dwForm([row.seq], row); }).catch(function(er){ toast(er.message,true); }); return; }
     var ce = e.target.closest('button[data-ce]'); if(ce){ openCancelEntry(state.histRows[Number(ce.dataset.ce)]); return; }
+    var bty = e.target.closest('button[data-ty]'); if(bty){ openTy(state.histRows[Number(bty.dataset.ty)]); return; }
     var be = e.target.closest('button[data-ed]'); if(be){ openEdit(state.histRows[Number(be.dataset.ed)]); return; }
     var bc = e.target.closest('button[data-cx]'); if(bc){ openCancel(state.histRows[Number(bc.dataset.cx)]); return; }
     var bre = e.target.closest('button[data-re]');
