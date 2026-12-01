@@ -2789,6 +2789,16 @@ function snWatch(id, getSeq){
     if(nameEl && !nameEl.value) nameEl.value = p.name;
     if(unitEl && p.unit && (!unitEl.value || unitEl.value==='EA')) unitEl.value = p.unit;
   }
+  /* จำประเภทพัสดุ (LRU/SP) จากการเบิกครั้งก่อนของ P/N นี้ — ไม่ทับถ้าผู้ใช้เลือกเองแล้ว */
+  function autoType(d){
+    var tsel=d.querySelector('.f-type'), hint=d.querySelector('.f-ty-hint');
+    var p=state.parts[(d.querySelector('.f-part').value||'').trim().toUpperCase()];
+    if(!p || !p.type || d.dataset.tyManual){ if(hint && !p) hint.style.display='none'; return; }
+    var cur=tsel.value, keepTci=/TCI/.test(cur);
+    var nv = keepTci ? p.type+'(TCI)' : p.type;
+    if(tsel.value!==nv){ tsel.value=nv; instToggle(d); }
+    if(hint){ hint.textContent='จำประเภท '+p.type+' จากการเบิกครั้งก่อน'; hint.style.display=''; }
+  }
 
   /* ---------- เบิก ---------- */
   var TYPE_OPTS = '<option value="">เลือกประเภทพัสดุ</option><option>LRU</option><option>SP</option><option>LRU(TCI)</option><option>SP(TCI)</option>';
@@ -2807,6 +2817,7 @@ function snWatch(id, getSeq){
     d.innerHTML =
       '<div class="no"></div><button class="del" type="button" aria-label="ลบรายการ">×</button>'+
       '<label style="margin-top:0">ประเภทพัสดุ</label><select class="f-type">'+TYPE_OPTS+'</select>'+
+      '<div class="meta f-ty-hint" style="display:none;margin:4px 0 0"></div>'+
       '<div class="f-inst-wrap" style="display:none"><label>วันที่ติดตั้งงาน TCI (พัสดุต้องถึงก่อนวันนี้)</label><input type="date" class="f-inst"></div>'+
       '<label>Part number</label><input class="f-part" list="partlist" autocomplete="off" autocapitalize="characters">'+
       '<div class="meta f-aw" style="display:none;color:#b45309;margin:4px 0 0"></div>'+
@@ -2814,10 +2825,10 @@ function snWatch(id, getSeq){
       '<div class="row2"><div><label>จำนวน</label><input class="f-qty" type="number" inputmode="decimal" min="0" value="1"></div>'+
       '<div><label>หน่วยนับ</label><input class="f-unit" value="EA" placeholder="EA / ชิ้น / ชุด"></div></div>';
     $('r-items').appendChild(d);
-    d.querySelector('.f-type').addEventListener('change', function(){ instToggle(d); });
+    d.querySelector('.f-type').addEventListener('change', function(){ d.dataset.tyManual='1'; instToggle(d); var h=d.querySelector('.f-ty-hint'); if(h) h.style.display='none'; });
     var part=d.querySelector('.f-part'), name=d.querySelector('.f-name'), unit=d.querySelector('.f-unit');
-    part.addEventListener('change', function(){ autofill(part,name,unit); hintItem(d); });
-    part.addEventListener('input', function(){ autofill(part,name,unit); hintItem(d); });
+    part.addEventListener('change', function(){ autofill(part,name,unit); autoType(d); hintItem(d); });
+    part.addEventListener('input', function(){ autofill(part,name,unit); autoType(d); hintItem(d); });
     d.querySelector('.del').addEventListener('click', function(){ d.remove(); renumberItems(); });
     renumberItems();
     return d;

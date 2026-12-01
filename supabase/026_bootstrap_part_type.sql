@@ -1,0 +1,2 @@
+-- 026: rpc_get_bootstrap ส่ง 'type' (ประเภท LRU/SP ล่าสุดของ P/N จากใบเบิกที่ไม่ยกเลิก, ตัด (TCI) ออก) ให้ฟอร์มเบิกเติมอัตโนมัติ
+-- (ใช้ pg_get_functiondef + replace: เพิ่ม 'type', coalesce(ty,'') ใน jsonb_build_object และ subquery ty = ใบเบิกล่าสุดของ part_no นั้น)
