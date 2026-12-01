@@ -1728,8 +1728,9 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 <div class="sheet-bg" id="sn-bg">
   <div class="sheet">
     <div class="hd"><b>ประวัติ S/N · ประกัน · เคลม</b><button class="x" id="sn-x" aria-label="ปิด">×</button></div>
-    <div class="seg" id="sn-seg" style="grid-template-columns:repeat(3,1fr)">
+    <div class="seg" id="sn-seg" style="grid-template-columns:repeat(4,1fr)">
       <button data-m="h" class="on">ประวัติ S/N</button>
+      <button data-m="p">ประวัติ P/N</button>
       <button data-m="c">เคลม</button>
       <button data-m="w">ใกล้หมดประกัน</button>
     </div>
@@ -1739,6 +1740,13 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
         <button class="btn sm" id="sn-go" style="margin:0">ค้นหา</button>
       </div>
       <div id="sn-res"><div class="info" style="margin-top:12px">ค้นหา S/N เพื่อดูว่า รับเมื่อไร · ติดตั้งบนเครื่องไหน · ใช้งานกี่วัน · ประกันเหลือเท่าไร · เคยส่งเคลมหรือไม่ (ประกัน 1 ปีนับจากวันที่รับ ใช้กับ LRU และ LRU(TCI))</div></div>
+    </div>
+    <div id="sn-p" style="display:none">
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input class="search" id="pn-q" type="search" placeholder="พิมพ์ Part number (P/N)" autocapitalize="characters" autocomplete="off" style="margin:0;flex:1">
+        <button class="btn sm" id="pn-go" style="margin:0">ค้นหา</button>
+      </div>
+      <div id="pn-res"><div class="info" style="margin-top:12px">ค้นหา P/N เพื่อดูภาพรวมของพัสดุรุ่นนั้น: รับ/จ่าย/คงเหลือ · อยู่ที่ไหนบ้าง · มี S/N อะไรในคลัง · ประวัติรับ จ่าย ยืม ส่งคืน เคลม</div></div>
     </div>
     <div id="sn-c" style="display:none"><div id="sn-clist" style="margin-top:12px"></div></div>
     <div id="sn-w" style="display:none">
@@ -2021,7 +2029,7 @@ function snWatch(id, getSeq){
     checkSerial:['sn','except_seq'], checkSerialAlert:['p_serial','p_part'], checkSerialAlerts:['p_serials','p_part'],
     getCountHistory:['p_limit'], getCountList:['p_loc','p_grp'], getCountLocations:['p_grp'], getDashboard:['p_month'],
     getDocInfo:['p_seq'], getHistory:['p_kind','p_limit'], getIssuedSerials:['p_part'], getLoansForPart:['p_part','p_name'],
-    getNextReturnNo:['date_iso'], getOpeningLots:['p_part','p_name'], getSerialHistory:['p_serial'], getWarrantyList:['days']
+    getNextReturnNo:['date_iso'], getOpeningLots:['p_part','p_name'], getSerialHistory:['p_serial'], getPartHistory:['p_part'], getWarrantyList:['days']
   };
   var SUPA_NOARG = { getTagPrints:1, getPartPhotos:1, getPcSummary:1, getDq:1, getAwaitingDoc:1, getAwaitingReq:1, getBootstrap:1, getClaims:1, getLoans:1, getPendingIssue:1, getPendingReceive:1,
     getReconcile:1, getTciInbox:1, getReturnable:1, getShelfMap:1, getStock:1, getSystemHealth:1, scanDuplicateSerials:1 };
@@ -4770,6 +4778,7 @@ var QR=(function(){
     sn.mode = m;
     Array.prototype.forEach.call($('sn-seg').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.m===m); });
     $('sn-h').style.display = m==='h' ? '' : 'none';
+    $('sn-p').style.display = m==='p' ? '' : 'none';
     $('sn-c').style.display = m==='c' ? '' : 'none';
     $('sn-w').style.display = m==='w' ? '' : 'none';
     if(m==='c') snLoadClaims();
@@ -5358,6 +5367,30 @@ var QR=(function(){
   });
   $('db-btn').addEventListener('click', dbOpen);
   $('db-x').addEventListener('click', function(){ $('db-bg').classList.remove('on'); });
+  function pnOpen(part){
+    $('w-bg').classList.remove('on'); $('sn-bg').classList.add('on'); snSeg('p');
+    if(part){ $('pn-q').value=part; pnSearch(); } else setTimeout(function(){ $('pn-q').focus(); },80);
+  }
+  function pnSearch(){
+    var q=$('pn-q').value.trim(); if(!q) return;
+    $('pn-res').innerHTML='<div class="empty"><span class="spin"></span></div>';
+    run('getPartHistory',[q]).then(function(h){
+      var html='<div class="card" style="margin-top:12px"><div class="t" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:18px">P/N '+esc(h.part)+'</b>'+(h.type?'<span class="chip blue">'+esc(h.type)+'</span>':'')+'</div>'+
+        '<div class="nm" style="margin-top:4px">'+esc(h.name||'-')+'</div>'+
+        '<div class="sn-sum"><div><b>'+fmtNum(h.onHand)+'</b><span>คงเหลือในคลัง</span></div><div><b>'+fmtNum(h.received)+'</b><span>รับทั้งหมด</span></div><div><b>'+fmtNum(h.issued)+'</b><span>จ่ายทั้งหมด</span></div></div>'+
+        '<div class="meta" style="margin-top:6px">ส่งคืนแล้ว '+fmtNum(h.returned)+(h.loanOut?' · ยืมอยู่ '+fmtNum(h.loanOut):'')+(h.serials?' · มี S/N ในคลัง '+h.serials+' ชิ้น':'')+'</div></div>';
+      if(h.locations.length) html+='<div class="sec">อยู่ที่ไหนในคลัง</div><div class="card" style="margin-top:8px">'+h.locations.map(function(x){ return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eef2f8"><span>'+esc(x.loc)+'</span><b>'+fmtNum(x.qty)+'</b></div>'; }).join('')+'</div>';
+      var sl=h.lots.filter(function(x){ return x.sn; });
+      if(sl.length) html+='<div class="sec">S/N ที่อยู่ในคลัง ('+sl.length+')</div><div class="card" style="margin-top:8px">'+sl.map(function(x){ return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f8"><span><a href="#" class="snl" data-sn="'+esc(x.sn)+'"><b>'+esc(x.sn)+'</b></a><br><span class="meta">รับ '+esc(x.recv||'-')+'</span></span><span class="meta">'+esc(x.loc||'-')+'</span></div>'; }).join('')+'</div>';
+      html+='<div class="sec">เส้นเวลา ('+(h.eventCount>h.events.length?'ล่าสุด '+h.events.length+' จาก '+h.eventCount:h.events.length)+' รายการ)</div><div class="card" style="margin-top:8px"><div class="tl">'+h.events.map(function(e){
+        var extra=[e.qty>1?'จำนวน '+fmtNum(e.qty):'', e.sn?'S/N '+e.sn:'', e.machine?'เครื่อง '+e.machine:'', e.loc?'ที่เก็บ '+e.loc:'', e.ref?'อ้างอิง '+e.ref:''].filter(Boolean).join(' · ');
+        return '<div class="ev '+esc(e.t)+'"><b>'+esc(EV_LABEL[e.t]||(e.t==='alt'?'P/N ทดแทน':e.t))+' <span class="d">'+(esc(e.date)||'ไม่ทราบวันที่')+'</span></b><div>'+esc(e.text)+'</div>'+(extra?'<div class="d">'+esc(extra)+'</div>':'')+'</div>';
+      }).join('')+'</div></div>';
+      $('pn-res').innerHTML=html;
+    }).catch(function(e){ $('pn-res').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
+  }
+  $('pn-go').addEventListener('click', pnSearch);
+  $('pn-q').addEventListener('keydown', function(e){ if(e.key==='Enter') pnSearch(); });
   function snOpen(serial){
     $('w-bg').classList.remove('on');
     $('sn-bg').classList.add('on');
@@ -5378,7 +5411,7 @@ var QR=(function(){
       sn.cur = h;
       var w = h.warranty;
       var html = '<div class="card" style="margin-top:12px"><div class="t" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:18px">S/N '+esc(h.serial)+'</b>'+(h.type?'<span class="chip blue">'+esc(h.type)+'</span>':'')+'</div>'+
-        '<div class="nm" style="margin-top:4px">'+esc(h.name)+'</div><div class="meta">'+esc(h.part)+' · '+esc(h.state||'-')+'</div>'+
+        '<div class="nm" style="margin-top:4px">'+esc(h.name)+'</div><div class="meta"><a href="#" class="snl pnl" data-pn="'+esc(h.part)+'">'+esc(h.part)+'</a> · '+esc(h.state||'-')+'</div>'+
         '<div style="margin-top:8px">'+warrChip(w, h.isLRU)+'</div>'+
         (w && h.isLRU ? '<div class="meta" style="margin-top:6px">ประกัน '+esc(w.start)+' → '+esc(w.end)+'</div>' : '')+
         '<div class="sn-sum"><div><b>'+(h.ageDays==null?'-':h.ageDays)+'</b><span>อายุ (วัน)</span></div><div><b>'+h.installs+'</b><span>ครั้งที่ติดตั้ง</span></div><div><b>'+h.onAirDays+'</b><span>วันบนเครื่อง'+(h.avgStint!=null&&h.installs>1?' · เฉลี่ย '+h.avgStint:'')+'</span></div></div>'+
@@ -5403,7 +5436,7 @@ var QR=(function(){
   $('sn-seg').addEventListener('click', function(e){ var b=e.target.closest('button[data-m]'); if(b) snSeg(b.dataset.m); });
   $('sn-go').addEventListener('click', snSearch);
   $('sn-q').addEventListener('keydown', function(e){ if(e.key==='Enter') snSearch(); });
-  document.addEventListener('click', function(e){ var a=e.target.closest && e.target.closest('a.snl'); if(a){ e.preventDefault(); snOpen(a.dataset.sn); } });
+  document.addEventListener('click', function(e){ var pa=e.target.closest && e.target.closest('a.pnl'); if(pa){ e.preventDefault(); e.stopImmediatePropagation(); pnOpen(pa.dataset.pn); return; } var a=e.target.closest && e.target.closest('a.snl'); if(a){ e.preventDefault(); snOpen(a.dataset.sn); } });
 
   /* รายการเคลม */
   function claimChip(c){ return '<span class="chip '+(c.status==='ส่งเคลมแล้ว'?'warn':c.status==='ถูกปฏิเสธ'?'bad':'ok')+'">'+esc(c.status)+'</span>'; }
