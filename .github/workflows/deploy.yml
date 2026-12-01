@@ -1,13 +1,7 @@
 name: Deploy to Google Apps Script
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'Code.gs'
-      - 'Index.html'
-      - 'appsscript.json'
-      - '.github/workflows/deploy.yml'
+  # ปิดรันอัตโนมัติ (ระบบเดิมบน Google Sheet เลิกใช้แล้ว) — ยังกดรันเองได้จากแท็บ Actions
   workflow_dispatch:      # กดรันเองได้จากแท็บ Actions
 
 concurrency:
