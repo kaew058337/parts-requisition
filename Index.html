@@ -2506,34 +2506,34 @@ function snWatch(id, getSeq){
     defs.forEach(function(df){
       var key=df[0], isL=df[2], rows=d.sheets[key]||[];
       var ws=wb.addWorksheet(d.monthLabelNum+' '+key,{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.2,footer:0.2}}});
-      var nc=isL?9:8, widths=[7,24,40,9,10,17,17,19,22];
+      var nc=isL?10:9, widths=[7,24,40,17,9,10,17,17,19,22];
       for(var c=1;c<=nc;c++) ws.getColumn(c).width=widths[c-1];
       var font=function(o){ return Object.assign({name:FN,size:16},o||{}); };
       ws.mergeCells(1,1,1,nc); ws.getCell(1,1).value='ความสิ้นเปลืองพัสดุ '+df[1]+' ที่ใช้ในการซ่อมอากาศยาน ประจำเดือน '+d.monthLabel;
       ws.mergeCells(2,1,2,nc); ws.getCell(2,1).value='ฝซอ.ฝูง.๗๐๒ บน.๗';
       [1,2].forEach(function(r){ var c=ws.getCell(r,1); c.font=font({bold:true}); c.alignment={horizontal:'center',vertical:'middle'}; ws.getRow(r).height=24; });
-      var heads=['ลำดับ','P/N','ชื่อพัสดุ','จำนวน','หน่วยนับ','ราคา/EA (บาท)','ราคารวม (บาท)','หมายเหตุ']; if(isL) heads.push('หมายเหตุ');
-      var hr=ws.getRow(3); heads.forEach(function(t,i){ var c=hr.getCell(i+1); c.value=t; c.font=font({bold:true,color:{argb:(isL&&i===8)?'FFFF0000':'FF000000'}}); c.alignment={horizontal:'center',vertical:'middle',wrapText:true}; c.border=bd; });
+      var heads=['ลำดับ','P/N','ชื่อพัสดุ','เลขที่ใบเบิก','จำนวน','หน่วยนับ','ราคา/EA (บาท)','ราคารวม (บาท)','หมายเหตุ']; if(isL) heads.push('หมายเหตุ');
+      var hr=ws.getRow(3); heads.forEach(function(t,i){ var c=hr.getCell(i+1); c.value=t; c.font=font({bold:true,color:{argb:(isL&&i===9)?'FFFF0000':'FF000000'}}); c.alignment={horizontal:'center',vertical:'middle',wrapText:true}; c.border=bd; });
       hr.height=26;
       var first=4;
       rows.forEach(function(r,i){
         var n=first+i, row=ws.getRow(n);
-        var vals=[i+1,r.part,r.name,r.qty,r.unit,r.price,{formula:'D'+n+'*F'+n,result:r.total},r.remark];
+        var vals=[i+1,r.part,r.name,r.doc||'',r.qty,r.unit,r.price,{formula:'E'+n+'*G'+n,result:r.total},r.remark];
         if(isL) vals.push(r.serial?('S/N '+r.serial):'');
         vals.forEach(function(v,k){
           var c=row.getCell(k+1); c.value=v; c.border=bd;
-          c.font=font(k===8?{color:{argb:'FFFF0000'}}:{});
-          c.alignment={horizontal:(k===1||k===2)?'left':'center',vertical:'middle',wrapText:(k===2||k===8)};
-          if(k===5||k===6) c.numFmt='#,##0.00';
+          c.font=font(k===9?{color:{argb:'FFFF0000'}}:{});
+          c.alignment={horizontal:(k===1||k===2)?'left':'center',vertical:'middle',wrapText:(k===2||k===3||k===9)};
+          if(k===6||k===7) c.numFmt='#,##0.00';
         });
         row.height=24;
       });
       var last=first+rows.length-1, tr=last+1;
-      var lab=ws.getCell(tr,6); lab.value='รวมเงิน (บาท)'; lab.font=font(); lab.alignment={horizontal:'center',vertical:'middle'}; lab.border=bd;
-      var sum=ws.getCell(tr,7); sum.value=rows.length?{formula:'SUM(G'+first+':G'+last+')',result:rows.reduce(function(a,r){ return a+r.total; },0)}:0; sum.numFmt='#,##0.00'; sum.font=font(); sum.alignment={horizontal:'center',vertical:'middle'}; sum.border=bd;
+      var lab=ws.getCell(tr,7); lab.value='รวมเงิน (บาท)'; lab.font=font(); lab.alignment={horizontal:'center',vertical:'middle'}; lab.border=bd;
+      var sum=ws.getCell(tr,8); sum.value=rows.length?{formula:'SUM(H'+first+':H'+last+')',result:rows.reduce(function(a,r){ return a+r.total; },0)}:0; sum.numFmt='#,##0.00'; sum.font=font(); sum.alignment={horizontal:'center',vertical:'middle'}; sum.border=bd;
       ws.getRow(tr).height=24;
       var f1=tr+2;
-      ws.mergeCells(f1,3,f1,6); ws.mergeCells(f1+1,3,f1+1,6); ws.mergeCells(f1+2,4,f1+2,nc);
+      ws.mergeCells(f1,3,f1,7); ws.mergeCells(f1+1,3,f1+1,7); ws.mergeCells(f1+2,4,f1+2,nc);
       [[f1,3,'ตรวจสอบแล้วถูกต้อง','right'],[f1+1,3,'ร.อ.','right'],[f1+2,4,'หน.มว.ชปบ.๑ ฝซอ.ฝูง.๗๐๒ บน.๗','left']].forEach(function(a){
         var c=ws.getCell(a[0],a[1]); c.value=a[2]; c.font=font(); c.alignment={horizontal:a[3],vertical:'middle'}; ws.getRow(a[0]).height=24;
       });
