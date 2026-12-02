@@ -5052,9 +5052,10 @@ var QR=(function(){
         rq = (x.reqs&&x.reqs.length) ? '<div class="meta" style="color:var(--ink)">ใบเบิกทดแทน: '+x.reqs.map(function(r){ return '<b>'+esc(r.doc)+'</b> <span class="meta">(เบิก '+esc(r.date)+' · ค้างรับ '+fmtNum(r.remain)+')</span>'; }).join(' · ')+'</div>'
           : '<div class="meta" style="color:var(--bad)">ยังไม่มีใบเบิกทดแทน</div>';
       }
-      return '<div class="ci '+(bad?'bad':'ok')+'"><div class="ci-h"><div><b>'+esc(x.part||'-')+'</b><div>'+esc(x.name)+'</div>'+
+      var canRepl = bad && !(x.reqs&&x.reqs.length);
+      return '<div class="ci '+(bad?'bad':'ok')+'"'+(canRepl?' data-kc="'+xi+'" style="cursor:pointer"':'')+'><div class="ci-h"><div><b>'+esc(x.part||'-')+'</b><div>'+esc(x.name)+'</div>'+
         '<div class="meta">'+(x.locs?'ที่เก็บ '+esc(x.locs):'ไม่ระบุที่เก็บ')+(x.sns?' · S/N '+esc(x.sns):'')+'</div></div>'+
-        '<span class="chip" style="'+(bad?'background:#fde7e5;color:var(--bad)':'')+'">มี '+fmtNum(x.have)+' / ต้องมี '+fmtNum(x.need)+'</span></div>'+(bad?'<div class="meta" style="color:var(--bad);font-weight:600">ขาด '+fmtNum(x.short)+'</div>'+rq+'<button type="button" class="btn sm" data-kr="'+xi+'" style="margin-top:8px">เบิกทดแทนทันที</button>':'')+'</div>';
+        '<span class="chip" style="'+(bad?'background:#fde7e5;color:var(--bad)':'')+'">มี '+fmtNum(x.have)+' / ต้องมี '+fmtNum(x.need)+'</span></div>'+(bad?'<div class="meta" style="color:var(--bad);font-weight:600">ขาด '+fmtNum(x.short)+'</div>'+rq+(canRepl?'<div class="meta" style="margin-top:4px">แตะที่พัสดุเพื่อเบิกทดแทน</div><div class="kr-act" hidden><button type="button" class="btn sm" data-kr="'+xi+'" style="margin-top:8px">เบิกทดแทนทันที</button></div>':''):'')+'</div>';
     }).join('') : '<div class="empty">ยังไม่ได้ตั้งรายการตายตัวของชุดนี้</div>';
     if(k.extra.length) h+='<div class="dbx-sec" style="margin-top:14px">พัสดุอื่นที่เก็บในชุด (นอกรายการตายตัว)</div>'+k.extra.map(function(x){ return '<div class="meta" style="padding:7px 0;border-top:1px solid var(--line)"><b>'+esc(x.part)+'</b> '+esc(x.name)+' · '+fmtNum(x.qty)+(x.locs?' · '+esc(x.locs):'')+'</div>'; }).join('');
     $('kt-body').innerHTML=h+'</div>';
@@ -5062,11 +5063,11 @@ var QR=(function(){
   $('kt-body').addEventListener('click',function(e){
     var b=e.target.closest('#kt-seg button'); if(b){ KT.k=b.dataset.k; ktRender(); return; }
     var kr=e.target.closest('button[data-kr]'); if(kr){ ktRepl((KT.ordered||[])[Number(kr.dataset.kr)]); return; }
+    var kc=e.target.closest('.ci[data-kc]'); if(kc){ var a=kc.querySelector('.kr-act'); if(a) a.hidden=!a.hidden; return; }
   });
   /* กดพัสดุที่ขาด -> เปิดฟอร์มเบิกพร้อมกรอกให้ (เครื่อง = ชื่อชุด, ข้อขัดข้อง = ทดแทน FLY AWAY KIT, จำนวน = ที่ขาด) */
   function ktRepl(x){
     var k=KT.data&&KT.data[KT.k]; if(!x||!k) return;
-    if(x.reqs&&x.reqs.length && !confirm('มีใบเบิกทดแทนของรายการนี้อยู่แล้ว ('+x.reqs.map(function(r){ return r.doc; }).join(', ')+')\nต้องการเบิกเพิ่มอีกใบหรือไม่?')) return;
     $('kt-bg').classList.remove('on');
     show('req');
     $('r-machine').value=k.kit; $('r-issue').value='ทดแทน FLY AWAY KIT'; $('r-urg').value='เบิกธรรมดา';
