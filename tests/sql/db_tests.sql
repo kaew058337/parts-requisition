@@ -3,7 +3,7 @@
 -- ผลลัพธ์: error ข้อความขึ้นต้น "TESTS PASSED n" = ผ่านหมด / "TEST FAILED: ..." = ไม่ผ่าน
 -- ทดสอบที่ต้องใช้ข้อมูลจริงในตาราง จะข้ามเองถ้าไม่มีข้อมูลตัวอย่าง (นับเป็น skipped)
 do $$
-declare n int := 0; sk int := 0; res jsonb; d text; s bigint; a text; b text; c int; pt text;
+declare n int := 0; sk int := 0; res jsonb; d text; s bigint; a text; b text; c int; pt text; pp text;
 begin
   -- 1) bootstrap ส่ง parts พร้อมฟิลด์ type
   res := rpc_get_bootstrap();
@@ -60,6 +60,22 @@ begin
   if exists (select 1 from requisitions where item_type not in ('LRU','SP','LRU(TCI)','SP(TCI)')) then raise exception 'TEST FAILED: พบประเภทพัสดุนอกรายการ'; end if;
   select count(*) into c from (select part_no, upper(serial_no) from receipts where serial_no <> '' group by 1, 2 having count(*) > 1) z;   -- S/N ซ้ำข้าม P/N ได้ แต่ใน P/N เดียวกันต้องไม่ซ้ำ
   if c > 0 then raise exception 'TEST FAILED: พบ S/N ซ้ำใน P/N เดียวกัน % ค่า', c; end if;
+  n := n + 1;
+
+  -- 6) รูปพัสดุหลายรูป: ต้องมีรูปหลักก่อน, ช่องเสริมมีแค่ 1-2, เปลี่ยนรูปคืน path เดิม, ลบรูปหลักแล้วรูปเสริมขึ้นแทน
+  insert into part_photos(part_no,path) values ('TEST-PHOTO','main1');
+  begin perform rpc_set_part_photo_more(jsonb_build_object('part','NO-MAIN','path','x','idx',1)); raise exception 'TEST FAILED: ไม่มีรูปหลักต้องปฏิเสธ';
+  exception when others then if sqlerrm like 'TEST FAILED%' then raise; end if; end;
+  begin perform rpc_set_part_photo_more(jsonb_build_object('part','TEST-PHOTO','path','x','idx',3)); raise exception 'TEST FAILED: ช่อง 3 ต้องปฏิเสธ';
+  exception when others then if sqlerrm like 'TEST FAILED%' then raise; end if; end;
+  perform rpc_set_part_photo_more(jsonb_build_object('part','TEST-PHOTO','path','e1','idx',1));
+  perform rpc_set_part_photo_more(jsonb_build_object('part','TEST-PHOTO','path','e2','idx',2));
+  if jsonb_array_length(rpc_get_part_photos()->'TEST-PHOTO'->'more') <> 2 then raise exception 'TEST FAILED: ต้องมีรูปเสริม 2'; end if;
+  res := rpc_set_part_photo_more(jsonb_build_object('part','TEST-PHOTO','path','e1b','idx',1));
+  if res->>'old' <> 'e1' then raise exception 'TEST FAILED: เปลี่ยนรูปต้องคืน path เดิม'; end if;
+  res := rpc_delete_part_photo(jsonb_build_object('part','TEST-PHOTO'));
+  select path into pp from part_photos where part_no='TEST-PHOTO';
+  if res->>'old' <> 'main1' or pp <> 'e1b' then raise exception 'TEST FAILED: ลบรูปหลักต้องเลื่อนรูปเสริมขึ้น'; end if;
   n := n + 1;
 
   raise exception 'TESTS PASSED % (ข้าม % เพราะไม่มีข้อมูลตัวอย่าง) — rollback แล้ว', n, sk;

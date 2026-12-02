@@ -1923,8 +1923,10 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <div class="sheet">
     <div class="hd"><b id="pz-title">รูปพัสดุ</b><button class="x" id="pz-x" aria-label="ปิด">×</button></div>
     <img id="pz-img" alt="รูปพัสดุ">
+    <div id="pz-strip" style="display:flex;gap:8px;justify-content:center;margin-top:10px"></div>
     <div class="meta" id="pz-sub" style="text-align:center"></div>
     <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn ghost" id="pz-add" type="button" style="flex:1">+ เพิ่มรูป</button>
       <button class="btn ghost" id="pz-change" type="button" style="flex:1">เปลี่ยนรูป</button>
       <button class="btn ghost" id="pz-del" type="button" style="flex:1;color:var(--bad)">ลบรูป</button>
     </div>
@@ -3255,11 +3257,15 @@ function snWatch(id, getSeq){
   DT.fn.rcv=function(){ renderRcv(); }; DT.fn.iss=function(){ renderIssue(); }; DT.fn.stk=function(){ renderStock(); };
 
   /* ---------- รูปพัสดุ (ผูกกับ Part number) ---------- */
-  var PP={part:'',name:'',img:null,z:1,ox:0,oy:0,drag:null,busy:false};
+  var PP={part:'',name:'',img:null,z:1,ox:0,oy:0,drag:null,busy:false,slot:0,cur:0};
+  var PP_MAX=3;
   state.photos={};
   var CAM_SVG='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   function ppKey(part){ var h=5381,t=String(part); for(var i=0;i<t.length;i++){ h=((h<<5)+h+t.charCodeAt(i))>>>0; } return t.replace(/[^A-Za-z0-9]+/g,'_').slice(0,60)+'-'+h.toString(36); }
-  function ppUrl(part,big){ var o=state.photos[part]; if(!o||!CFG.SUPA_URL) return ''; return CFG.SUPA_URL+'/storage/v1/object/public/part-photos/'+o.p+(big?'.jpg':'_t.jpg')+'?v='+o.t; }
+  /* รายการรูปของ Part: [{i:0,p,t} รูปหลัก, {i:1|2,p,t} รูปเสริม] */
+  function ppList(part){ var o=state.photos[part]; if(!o) return []; return [{i:0,p:o.p,t:o.t}].concat((o.more||[]).map(function(m){ return {i:m.i,p:m.p,t:m.t}; })); }
+  function ppFileUrl(x,big){ if(!x||!CFG.SUPA_URL) return ''; return CFG.SUPA_URL+'/storage/v1/object/public/part-photos/'+x.p+(big?'.jpg':'_t.jpg')+'?v='+x.t; }
+  function ppUrl(part,big){ return ppFileUrl(ppList(part)[0],big); }
   function ppLoad(){ return run('getPartPhotos').then(function(m){ state.photos=m||{}; return m; }).catch(function(){ return null; }); }
   function ppThumb(part,cls){
     if(!part) return '';
@@ -3278,12 +3284,13 @@ function snWatch(id, getSeq){
     if(state.photos[r.part]) b.innerHTML=ppThumb(r.part,'pp-m')+'<div class="meta">รูปพัสดุ · แตะเพื่อขยาย / เปลี่ยน</div>';
     else b.innerHTML='<button type="button" class="pp-add pp-m" data-pa="'+esc(r.part)+'" data-pn="'+esc(r.name||'')+'" aria-label="เพิ่มรูปพัสดุ">'+CAM_SVG+'เพิ่มรูป</button><div class="meta">ยังไม่มีรูปของ Part นี้ · ถ่ายเพิ่มได้ (ไม่บังคับ)</div>';
   }
-  function ppPick(part,name){ PP.part=part; PP.name=name||ppNameOf(part); $('pp-file').value=''; $('pp-file').click(); }
+  function ppPick(part,name,slot){ PP.part=part; PP.name=name||ppNameOf(part); PP.slot=slot||0; $('pp-file').value=''; $('pp-file').click(); }
+  function ppFreeSlot(part){ var used=ppList(part).map(function(x){ return x.i; }); for(var i=0;i<PP_MAX;i++) if(used.indexOf(i)<0) return i; return -1; }
   $('pp-file').addEventListener('change', function(){
     var f=this.files&&this.files[0]; if(!f) return;
     var im=new Image(), u=URL.createObjectURL(f);
     im.onload=function(){ URL.revokeObjectURL(u); PP.img=im; PP.z=1; PP.ox=0; PP.oy=0; $('pp-z').value=1;
-      $('pp-sub').textContent=PP.part+(PP.name?' · '+PP.name:''); $('pp-title').textContent=state.photos[PP.part]?'เปลี่ยนรูปพัสดุ':'เพิ่มรูปพัสดุ';
+      $('pp-sub').textContent=PP.part+(PP.name?' · '+PP.name:''); $('pp-title').textContent=ppList(PP.part).some(function(x){ return x.i===PP.slot; })?'เปลี่ยนรูปพัสดุ':'เพิ่มรูปพัสดุ'+(PP.slot?' (รูปที่ '+(ppList(PP.part).length+1)+')':'');
       $('pz-bg').classList.remove('on'); $('pp-bg').classList.add('on'); ppDraw(); };
     im.onerror=function(){ URL.revokeObjectURL(u); toast('เปิดไฟล์รูปไม่ได้',true); };
     im.src=u;
@@ -3312,27 +3319,45 @@ function snWatch(id, getSeq){
   }
   $('pp-save').addEventListener('click', function(){
     if(!PP.img||PP.busy) return; PP.busy=true; var btn=this; btn.disabled=true; btn.textContent='กำลังบันทึก…';
-    var key=ppKey(PP.part), part=PP.part;
+    var part=PP.part, slot=PP.slot, main=!slot, key=main?ppKey(part):ppKey(part)+'_'+Date.now().toString(36), now=Date.now();
     Promise.all([ppBlob(ppRender(800),0.8), ppBlob(ppRender(160),0.75)]).then(function(b){
       return ppUpload(key+'.jpg',b[0]).then(function(){ return ppUpload(key+'_t.jpg',b[1]); });
-    }).then(function(){ return run('setPartPhoto',[{part:part,path:key,by:state.by||''}]); })
-    .then(function(){ state.photos[part]={p:key,t:Date.now()}; ppClose(); toast('บันทึกรูปแล้ว'); ppRefresh(); })
+    }).then(function(){ return main ? run('setPartPhoto',[{part:part,path:key,by:state.by||''}]) : run('setPartPhotoMore',[{part:part,path:key,idx:slot,by:state.by||''}]); })
+    .then(function(res){
+      var o=state.photos[part];
+      if(main){ state.photos[part]={p:key,t:now,more:(o&&o.more)||[]}; }
+      else { o.more=(o.more||[]).filter(function(m){ return m.i!==slot; }).concat([{i:slot,p:key,t:now}]).sort(function(a,b){ return a.i-b.i; });
+        if(res&&res.old) ppDelFiles([res.old]); }
+      var at=ppList(part).map(function(x){ return x.i; }).indexOf(slot);
+      ppClose(); toast('บันทึกรูปแล้ว'); ppRefresh(); ppView(part,Math.max(0,at)); })
     .catch(function(e){ toast(e.message||'บันทึกรูปไม่สำเร็จ',true); })
     .then(function(){ PP.busy=false; btn.disabled=false; btn.textContent='บันทึกรูป'; });
   });
-  function ppView(part){
-    PP.part=part; PP.name=ppNameOf(part);
-    $('pz-title').textContent=part; $('pz-img').src=ppUrl(part,true); $('pz-img').alt='รูปพัสดุ '+part;
-    $('pz-sub').textContent=PP.name; $('pz-bg').classList.add('on');
+  function ppView(part,cur){
+    var L=ppList(part); if(!L.length){ $('pz-bg').classList.remove('on'); return; }
+    PP.part=part; PP.name=ppNameOf(part); PP.cur=Math.min(cur||0,L.length-1);
+    $('pz-title').textContent=part; $('pz-img').src=ppFileUrl(L[PP.cur],true); $('pz-img').alt='รูปพัสดุ '+part+' รูปที่ '+(PP.cur+1);
+    $('pz-strip').innerHTML=L.length>1 ? L.map(function(x,k){ return '<img src="'+esc(ppFileUrl(x,false))+'" data-pk="'+k+'" alt="รูปที่ '+(k+1)+'" style="width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid '+(k===PP.cur?'var(--navy-royal)':'transparent')+'">'; }).join('') : '';
+    $('pz-sub').textContent=PP.name+(L.length>1?' · รูปที่ '+(PP.cur+1)+'/'+L.length:'');
+    $('pz-add').style.display = L.length>=PP_MAX ? 'none' : '';
+    $('pz-bg').classList.add('on');
   }
+  $('pz-strip').addEventListener('click', function(e){ var i=e.target.closest('[data-pk]'); if(i) ppView(PP.part,Number(i.dataset.pk)); });
+  $('pz-add').addEventListener('click', function(){ var f=ppFreeSlot(PP.part); if(f>0) ppPick(PP.part,PP.name,f); });
+  function ppDelFiles(keys){ var pf=[]; keys.forEach(function(k){ if(k){ pf.push(k+'.jpg',k+'_t.jpg'); } }); if(!pf.length) return Promise.resolve();
+    return fetch(CFG.SUPA_URL+'/storage/v1/object/part-photos', { method:'DELETE', headers:{ apikey:CFG.SUPA_KEY, Authorization:'Bearer '+CFG.SUPA_KEY, 'Content-Type':'application/json' }, body:JSON.stringify({prefixes:pf}) }).catch(function(){}); }
   $('pz-x').addEventListener('click', function(){ $('pz-bg').classList.remove('on'); });
-  $('pz-change').addEventListener('click', function(){ ppPick(PP.part,PP.name); });
+  $('pz-change').addEventListener('click', function(){ var x=ppList(PP.part)[PP.cur]; ppPick(PP.part,PP.name,x?x.i:0); });
   $('pz-del').addEventListener('click', function(){
-    var part=PP.part; if(!confirm('ลบรูปของ '+part+' ?')) return;
-    var key=state.photos[part]&&state.photos[part].p; if(!key) return;
-    fetch(CFG.SUPA_URL+'/storage/v1/object/part-photos', { method:'DELETE', headers:{ apikey:CFG.SUPA_KEY, Authorization:'Bearer '+CFG.SUPA_KEY, 'Content-Type':'application/json' }, body:JSON.stringify({prefixes:[key+'.jpg',key+'_t.jpg']}) })
-      .then(function(){ return run('deletePartPhoto',[{part:part,by:state.by||''}]); })
-      .then(function(){ delete state.photos[part]; $('pz-bg').classList.remove('on'); toast('ลบรูปแล้ว'); ppRefresh(); })
+    var part=PP.part, L=ppList(part), x=L[PP.cur]; if(!x) return;
+    if(!confirm('ลบรูปที่ '+(PP.cur+1)+' ของ '+part+' ?')) return;
+    var p = x.i===0 ? run('deletePartPhoto',[{part:part,by:state.by||''}]) : run('deletePartPhotoMore',[{part:part,idx:x.i,by:state.by||''}]);
+    p.then(function(res){
+      var o=state.photos[part];
+      if(x.i===0){ if(o.more&&o.more.length){ var n=o.more[0]; state.photos[part]={p:n.p,t:Date.now(),more:o.more.slice(1)}; } else delete state.photos[part]; }
+      else o.more=(o.more||[]).filter(function(m){ return m.i!==x.i; });
+      return ppDelFiles([res&&res.old]);
+    }).then(function(){ toast('ลบรูปแล้ว'); ppRefresh(); ppView(part,0); })
       .catch(function(e){ toast(e.message||'ลบรูปไม่สำเร็จ',true); });
   });
   document.addEventListener('click', function(e){
