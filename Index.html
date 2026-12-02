@@ -5044,9 +5044,9 @@ var QR=(function(){
       '<div style="min-width:0"><b style="font-size:17px;color:var(--navy-royal)">'+esc(k.kit)+'</b><div style="margin-top:4px"><span class="chip '+(ok?'ok':'bad')+'">'+(ok?'ครบทุกรายการ':'ขาด '+miss.length+' รายการ')+'</span></div>'+
       '<div class="meta" style="margin-top:6px">ใช้ล่าสุด: '+(k.lastUse?esc(k.lastUse):'ยังไม่เคยใช้')+(k.loans.length?' · ยืมออก '+k.loans.length+' รายการ':'')+'</div></div></div></div>';
     if(k.loans.length) h+='<div class="dbx-sec">ยืมออกจากชุด</div>'+k.loans.map(function(l){ return '<div class="pcard" style="margin-bottom:8px"><b>'+esc(l.part)+'</b> '+esc(l.name)+'<div class="meta">จำนวน '+fmtNum(l.qty)+' · ผู้ยืม '+esc(l.who)+'</div></div>'; }).join('');
-    var ordered=miss.concat(k.items.filter(function(x){ return !(x.short>0); }));
+    var ordered=miss.concat(k.items.filter(function(x){ return !(x.short>0); })); KT.ordered=ordered;
     h+='<div class="dbx-sec" style="margin-top:12px">รายการตายตัวของชุด ('+k.items.length+')'+(miss.length?' · <span style="color:var(--bad)">ขาด '+miss.length+' (แสดงก่อน)</span>':'')+'</div>';
-    h+= ordered.length ? ordered.map(function(x){
+    h+= ordered.length ? ordered.map(function(x, xi){
       var bad=x.short>0, rq='';
       if(bad){
         rq = (x.reqs&&x.reqs.length) ? '<div class="meta" style="color:var(--ink)">ใบเบิกทดแทน: '+x.reqs.map(function(r){ return '<b>'+esc(r.doc)+'</b> <span class="meta">(เบิก '+esc(r.date)+' · ค้างรับ '+fmtNum(r.remain)+')</span>'; }).join(' · ')+'</div>'
@@ -5054,14 +5054,32 @@ var QR=(function(){
       }
       return '<div class="ci '+(bad?'bad':'ok')+'"><div class="ci-h"><div><b>'+esc(x.part||'-')+'</b><div>'+esc(x.name)+'</div>'+
         '<div class="meta">'+(x.locs?'ที่เก็บ '+esc(x.locs):'ไม่ระบุที่เก็บ')+(x.sns?' · S/N '+esc(x.sns):'')+'</div></div>'+
-        '<span class="chip" style="'+(bad?'background:#fde7e5;color:var(--bad)':'')+'">มี '+fmtNum(x.have)+' / ต้องมี '+fmtNum(x.need)+'</span></div>'+(bad?'<div class="meta" style="color:var(--bad);font-weight:600">ขาด '+fmtNum(x.short)+'</div>'+rq:'')+'</div>';
+        '<span class="chip" style="'+(bad?'background:#fde7e5;color:var(--bad)':'')+'">มี '+fmtNum(x.have)+' / ต้องมี '+fmtNum(x.need)+'</span></div>'+(bad?'<div class="meta" style="color:var(--bad);font-weight:600">ขาด '+fmtNum(x.short)+'</div>'+rq+'<button type="button" class="btn sm" data-kr="'+xi+'" style="margin-top:8px">เบิกทดแทนทันที</button>':'')+'</div>';
     }).join('') : '<div class="empty">ยังไม่ได้ตั้งรายการตายตัวของชุดนี้</div>';
     if(k.extra.length) h+='<div class="dbx-sec" style="margin-top:14px">พัสดุอื่นที่เก็บในชุด (นอกรายการตายตัว)</div>'+k.extra.map(function(x){ return '<div class="meta" style="padding:7px 0;border-top:1px solid var(--line)"><b>'+esc(x.part)+'</b> '+esc(x.name)+' · '+fmtNum(x.qty)+(x.locs?' · '+esc(x.locs):'')+'</div>'; }).join('');
     $('kt-body').innerHTML=h+'</div>';
   }
   $('kt-body').addEventListener('click',function(e){
     var b=e.target.closest('#kt-seg button'); if(b){ KT.k=b.dataset.k; ktRender(); return; }
+    var kr=e.target.closest('button[data-kr]'); if(kr){ ktRepl((KT.ordered||[])[Number(kr.dataset.kr)]); return; }
   });
+  /* กดพัสดุที่ขาด -> เปิดฟอร์มเบิกพร้อมกรอกให้ (เครื่อง = ชื่อชุด, ข้อขัดข้อง = ทดแทน FLY AWAY KIT, จำนวน = ที่ขาด) */
+  function ktRepl(x){
+    var k=KT.data&&KT.data[KT.k]; if(!x||!k) return;
+    if(x.reqs&&x.reqs.length && !confirm('มีใบเบิกทดแทนของรายการนี้อยู่แล้ว ('+x.reqs.map(function(r){ return r.doc; }).join(', ')+')\nต้องการเบิกเพิ่มอีกใบหรือไม่?')) return;
+    $('kt-bg').classList.remove('on');
+    show('req');
+    $('r-machine').value=k.kit; $('r-issue').value='ทดแทน FLY AWAY KIT'; $('r-urg').value='เบิกธรรมดา';
+    if(!$('r-date').value) $('r-date').value=state.today;
+    var its=document.querySelectorAll('#r-items .item'), d=its[its.length-1];
+    if(!d || d.querySelector('.f-part').value.trim() || d.querySelector('.f-name').value.trim()) d=addItem();
+    var part=d.querySelector('.f-part'); part.value=x.part||''; part.dispatchEvent(new Event('input'));
+    d.querySelector('.f-name').value=x.name||'';
+    d.querySelector('.f-qty').value=x.short;
+    var pm=state.parts[(x.part||'').toUpperCase()]; if(pm&&pm.unit) d.querySelector('.f-unit').value=pm.unit;
+    toast('กรอกใบเบิกทดแทน '+k.kit+' ให้แล้ว ตรวจสอบผู้เบิก/ประเภทพัสดุ แล้วกดบันทึก');
+    d.scrollIntoView({block:'center',behavior:'smooth'});
+  }
   $('kt-x').addEventListener('click',function(){ $('kt-bg').classList.remove('on'); });
   $('kt-btn').addEventListener('click',function(){ if(typeof closeDrawer==='function') closeDrawer(); ktOpen(); });
   /* ---------- หน้า งาน TCI (จัดกลุ่มตามสถานะของ) ---------- */
