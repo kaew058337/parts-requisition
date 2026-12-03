@@ -1938,14 +1938,16 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 </div>
 <div class="sheet-bg" id="pz-bg">
   <div class="sheet">
-    <div class="hd"><b id="pz-title">รูปพัสดุ</b><button class="x" id="pz-x" aria-label="ปิด">×</button></div>
+    <div class="hd"><b id="pz-title">รูปพัสดุ</b><span style="display:flex;align-items:center;gap:6px"><button type="button" id="pz-edit" aria-expanded="false" aria-controls="pz-drawer" style="background:none;border:0;padding:4px 8px;font-size:13px;color:var(--muted,#8a94a6);cursor:pointer;border-radius:8px">แก้ไข</button><button class="x" id="pz-x" aria-label="ปิด">×</button></span></div>
     <img id="pz-img" alt="รูปพัสดุ">
     <div id="pz-strip" style="display:flex;gap:8px;justify-content:center;margin-top:10px"></div>
     <div class="meta" id="pz-sub" style="text-align:center"></div>
-    <div style="display:flex;gap:10px;margin-top:12px">
-      <button class="btn ghost" id="pz-add" type="button" style="flex:1">+ เพิ่มรูป</button>
-      <button class="btn ghost" id="pz-change" type="button" style="flex:1">เปลี่ยนรูป</button>
-      <button class="btn ghost" id="pz-del" type="button" style="flex:1;color:var(--bad)">ลบรูป</button>
+    <div id="pz-drawer" style="visibility:hidden;overflow:hidden;max-height:0;opacity:0;transition:max-height .25s ease,opacity .2s ease" aria-hidden="true">
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn ghost" id="pz-add" type="button" style="flex:1" tabindex="-1">+ เพิ่มรูป</button>
+        <button class="btn ghost" id="pz-change" type="button" style="flex:1" tabindex="-1">เปลี่ยนรูป</button>
+        <button class="btn ghost" id="pz-del" type="button" style="flex:1;color:var(--bad)" tabindex="-1">ลบรูป</button>
+      </div>
     </div>
   </div>
 </div>
@@ -3357,8 +3359,16 @@ function snWatch(id, getSeq){
     $('pz-strip').innerHTML=L.length>1 ? L.map(function(x,k){ return '<img src="'+esc(ppFileUrl(x,false))+'" data-pk="'+k+'" alt="รูปที่ '+(k+1)+'" style="width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid '+(k===PP.cur?'var(--navy-royal)':'transparent')+'">'; }).join('') : '';
     $('pz-sub').textContent=PP.name+(L.length>1?' · รูปที่ '+(PP.cur+1)+'/'+L.length:'');
     $('pz-add').style.display = L.length>=PP_MAX ? 'none' : '';
+    if(!$('pz-bg').classList.contains('on')) pzDrawer(false);
     $('pz-bg').classList.add('on');
   }
+  function pzDrawer(open){
+    var d=$('pz-drawer'); clearTimeout(d._t); if(open) d.style.visibility='visible'; else d._t=setTimeout(function(){ d.style.visibility='hidden'; },260);
+    d.style.maxHeight=open?'90px':'0'; d.style.opacity=open?'1':'0'; d.setAttribute('aria-hidden',open?'false':'true');
+    d.querySelectorAll('button').forEach(function(b){ b.tabIndex=open?0:-1; });
+    $('pz-edit').setAttribute('aria-expanded',open?'true':'false'); $('pz-edit').textContent=open?'เสร็จ':'แก้ไข';
+  }
+  $('pz-edit').addEventListener('click', function(){ pzDrawer($('pz-edit').getAttribute('aria-expanded')!=='true'); });
   $('pz-strip').addEventListener('click', function(e){ var i=e.target.closest('[data-pk]'); if(i) ppView(PP.part,Number(i.dataset.pk)); });
   $('pz-add').addEventListener('click', function(){ var f=ppFreeSlot(PP.part); if(f>0) ppPick(PP.part,PP.name,f); });
   function ppDelFiles(keys){ var pf=[]; keys.forEach(function(k){ if(k){ pf.push(k+'.jpg',k+'_t.jpg'); } }); if(!pf.length) return Promise.resolve();
