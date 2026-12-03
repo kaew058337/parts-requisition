@@ -9,7 +9,7 @@ async function launch() { return chromium.launch(); }
 
 // mocks: { rpc_name: value | (body)=>value }  — ตัวที่ไม่ระบุตอบ []
 async function openApp(browser, mocks = {}, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 430, height: 900 }, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 430, height: 900 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors = [], calls = [];
   page.on('pageerror', e => errors.push(e.message));

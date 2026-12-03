@@ -686,7 +686,7 @@ html[data-theme] main .card.ty-kit,html[data-theme] main .pcard.ty-kit{border-le
 #tj-bg,#dq-bg,#kt-bg{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* ===== ตารางข้อมูล (จอคอม) ===== */
 @media(min-width:1024px){
-  body[data-view="stk"] main,body[data-view="rcv"] main,body[data-view="iss"] main{max-width:1560px;width:calc(100% - 40px)}
+  body[data-view="stk"] main,body[data-view="rcv"] main,body[data-view="iss"] main,body[data-view="his"] main{max-width:1560px;width:calc(100% - 40px)}
 }
 .dt-wrap{background:var(--card);border:1px solid #d5e0ef;border-radius:12px;overflow:auto;max-height:calc(100vh - 250px);margin-bottom:14px}
 table.dt{width:100%;border-collapse:collapse;font-size:14px}
@@ -703,6 +703,8 @@ table.dt{width:100%;border-collapse:collapse;font-size:14px}
 .dt .ty{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;background:#e9efe9;color:#1d5a35}
 .dt .ty.lru{background:#e0ecfb;color:#0f3d73}
 .dt-acts{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap}
+#h-list .dt-acts{flex-wrap:wrap;min-width:140px;justify-content:flex-start}
+#h-list .dt td .chip{white-space:nowrap}
 .dt-b{border:1px solid #b9cde8;background:#eef4fc;color:var(--navy-royal);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
 .dt-b:hover{background:#dbe8f8}
 .dt-b.pri{background:var(--navy-royal);border-color:var(--navy-royal);color:#fff}
@@ -3242,7 +3244,7 @@ function snWatch(id, getSeq){
     if(DT.fn[p[0]]) DT.fn[p[0]]();
   });
   document.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target.matches && e.target.matches('th[data-dts]')) e.target.click(); });
-  if(WIDE.addEventListener) WIDE.addEventListener('change', function(){ try{ if(state.stk) renderStock(); if(state.rcv && state.rcv.length) renderRcv(); if(state.iss) renderIssue(); }catch(e){} });
+  if(WIDE.addEventListener) WIDE.addEventListener('change', function(){ try{ if(state.stk) renderStock(); if(state.rcv && state.rcv.length) renderRcv(); if(state.iss) renderIssue(); if(state.histData) renderHistory(); }catch(e){} });
   function rcvTable(rows){
     var cols=[]; if(BT.on) cols.push({k:'ck',t:'',cls:'nw'});
     cols=cols.concat([{k:'doc',t:'เลขเบิก',sort:1,cls:'nw'},{k:'part',t:'Part number',sort:1},{k:'name',t:'ชื่อพัสดุ',sort:1},{k:'mc',t:'เครื่อง',sort:1,cls:'nw'},{k:'type',t:'ประเภท',sort:1},
@@ -4655,7 +4657,8 @@ var QR=(function(){
     if(!list.length){ $('h-list').innerHTML=skipNote+emp('clock','ยังไม่มีประวัติ','เมื่อมีการเบิก รับ จ่าย หรือส่งคืน จะแสดงที่นี่'); return; }
     var iDoc = k==='req' ? 1 : d.headers.indexOf('เลขเอกสารการเบิก');
     var iName = k==='req' ? 3 : (k==='ret' ? 2 : d.headers.indexOf('ชื่อพัสดุ'));
-    $('h-list').innerHTML = skipNote + list.map(function(x, ri){
+    var HM=[];
+    var cardsHtml = list.map(function(x, ri){
       var r=x.r, head, sub, chip='', btns='';
       if(k==='log'){ head=r[0]; sub=r[3]+(r[4]?' · '+r[4]:'')+' — '+r[1]; }
       else { head = k==='ret' ? '#'+r[0] : (r[iDoc] || ((k==='rcv'||k==='rcv2') ? r[d.headers.indexOf('แหล่งที่มา')] : (k==='iss' ? 'โอนเข้าใบเบิก' : ''))); sub = r[iName]; }
@@ -4685,6 +4688,7 @@ var QR=(function(){
         var cb='<button class="btn ghost danger sm" data-ce="'+ri+'">ยกเลิกรายการนี้</button>';
         btns = btns ? btns.replace(/<\/div>$/, cb+'</div>') : '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+cb+'</div>';
       }
+      HM.push({r:r, chip:chip, btns:btns, ri:ri, paid:x.paid});
       var kv = d.headers.map(function(hd,i){
         var v = hd==='ความเร่งด่วน' ? urg(r[i]) : r[i];
         return v!=='' ? '<span>'+esc(hd)+'</span><span>'+esc(v)+'</span>' : '';
@@ -4692,7 +4696,38 @@ var QR=(function(){
       return '<div class="card lift" style="padding:14px 16px"><div class="t" style="display:flex;justify-content:space-between"><b>'+esc(head)+'</b>'+chip+'</div>'+
         '<div>'+esc(sub)+'</div><div class="kv">'+kv+'</div>'+btns+'</div>';
     }).join('');
+    $('h-list').innerHTML = skipNote + ((WIDE.matches && k!=='log') ? histTable(k,d.headers,HM) : cardsHtml);
   }
+  /* ตารางประวัติ (จอคอม) ใช้โครงเดียวกับหน้าคลัง/รับ/จ่าย: หัวตรึง เรียงได้ แถวสลับสี ปุ่มอยู่ท้ายแถว */
+  var HT_COLS = {
+    req:  [['หมายเลขการเบิก','เลขเบิก','nw b'],['Part number','Part number'],['ชื่อ','ชื่อพัสดุ'],['จำนวน','จำนวน','r nw','n'],['ประเภทพัสดุ','ประเภท','nw','ty'],['วันที่เบิก','วันที่เบิก','nw','d'],['#chip','สถานะ','nw'],['เครื่อง','เครื่อง','nw'],['ความเร่งด่วน','ความเร่งด่วน','nw','u'],['ชื่อ-สกุลผู้เบิก','ผู้เบิก'],['สถานะ TAI','TAI']],
+    rcv:  [['วันที่รับ','วันที่รับ','nw','d'],['เลขเอกสารการเบิก','เลขเบิก','nw b'],['Part number','Part number'],['ชื่อพัสดุ','ชื่อพัสดุ'],['serial number','S/N','nw'],['ประเภทพัสดุ','ประเภท','nw','ty'],['จำนวน','จำนวน','r nw','n'],['card ID','Card ID','nw'],['LOCATION','ที่เก็บ','nw'],['ผู้รับ','ผู้รับ','nw'],['#chip','สถานะ','nw']],
+    iss:  [['วันที่จ่าย','วันที่จ่าย','nw','d'],['เลขเอกสารการเบิก','เลขเบิก','nw b'],['Part number','Part number'],['ชื่อพัสดุ','ชื่อพัสดุ'],['serial number','S/N','nw'],['จำนวน','จำนวน','r nw','n'],['TAIL No.','เครื่อง','nw'],['จ่ายให้ช่าง','ช่าง','nw'],['หมายเหตุ','หมายเหตุ'],['#chip','สถานะ','nw']],
+    ret:  [['วันที่บันทึก','วันที่บันทึก','nw','d'],['ที่หนังสือ','ที่หนังสือ','nw b'],['Part number','Part number'],['ชื่อ','ชื่อพัสดุ'],['serial number ส่งคืน','S/N ส่งคืน','nw'],['serial number ที่ใส่','S/N ที่ใส่','nw'],['จำนวน','จำนวน','r nw','n'],['เครื่อง','เครื่อง','nw'],['ผู้ส่ง','ผู้ส่ง','nw'],['สภาพพัสดุ','สภาพ','nw'],['หมายเลขการ์ด','การ์ด','nw']]
+  };
+  HT_COLS.rcv2 = HT_COLS.rcv;
+  function histTable(k,headers,HM){
+    var spec=(HT_COLS[k]||[]).map(function(c){ return { i:(c[0]==='#chip'?-1:headers.indexOf(c[0])), t:c[1], cls:c[2]||'', f:c[3]||'', raw:c[0] }; }).filter(function(c){ return c.i>=0 || c.raw==='#chip'; });
+    var cols=spec.map(function(c,j){ return {k:'c'+j, t:c.t, sort:1, cls:c.cls, al:/\br\b/.test(c.cls)?'r':''}; });
+    cols.push({k:'act',t:'',cls:'nw'});
+    var rs=HM.map(function(m){
+      var v={}, td=spec.map(function(c,j){
+        var raw = c.i>=0 ? m.r[c.i] : '';
+        if(c.f==='u') raw = urg(raw);
+        v['c'+j] = c.f==='d' ? dtDate(raw) : (c.f==='n' ? (parseFloat(String(raw).replace(/,/g,''))||0) : (c.i<0 ? (m.chip||'').replace(/<[^>]*>/g,'') : String(raw==null?'':raw)));
+        if(c.i<0) return m.chip||'';
+        if(c.f==='ty') return dtTy(raw);
+        return esc(raw==null?'':raw);
+      });
+      var acts=(m.btns||'').replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'').replace(/class="btn ghost danger sm"/g,'class="dt-b" style="color:var(--bad)"').replace(/class="btn ghost sm"/g,'class="dt-b"');
+      td.push('<div class="dt-acts">'+acts+'</div>');
+      return { v:v, td:td };
+    });
+    rs=dtSort('his:'+k,rs);
+    return dtTable('his:'+k,cols,rs);
+  }
+  DT.fn = DT.fn || {};
+  ['req','rcv','rcv2','iss','ret'].forEach(function(kk){ DT.fn['his:'+kk]=function(){ renderHistory(); }; });
   $('h-seg').addEventListener('click', function(e){
     var b=e.target.closest('button'); if(!b) return;
     state.hist=b.dataset.k;
