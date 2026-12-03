@@ -201,7 +201,9 @@
   .kv span:nth-child(even){word-break:break-word}
   .empty{text-align:center;color:var(--muted);padding:44px 0}
   /* ---- หน้าต่างย่อย (กระจก + เฟดสเกล) ---- */
+  #u-bg{z-index:70}
   .sheet-bg{position:fixed;inset:0;background:rgba(7,27,53,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:50;display:none}
+  #cq-bg{z-index:55}#cs-bg{z-index:54}
   .sheet-bg.on{display:block;animation:fadeIn .3s var(--ease)}
   .sheet-bg.on .sheet{animation:sheetIn .38s var(--ease)}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -947,6 +949,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button class="dr-it dr-in" id="kt-btn" style="--i:2"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a3 3 0 013-3h0a3 3 0 013 3v2M3 13h18"/></svg>FLY AWAY KIT</button>
   <button class="dr-it dr-in" id="tp-btn" style="--i:2"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>พิมพ์ป้ายหลายใบ</button>
   <button class="dr-it dr-in" id="cnt-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ตรวจนับพัสดุ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
+  <button class="dr-it dr-in" id="chem-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 002.6 4.5h8.8A3 3 0 0019 17l-5-9V3"/><path d="M7.5 14h9"/></svg>สารเคมี · สแกนจ่ายเร็ว</button>
   <div class="dr-sec dr-in" style="--i:4">ข้อมูล</div>
   <button class="dr-it dr-in" id="his-btn" style="--i:5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
   <button class="dr-it dr-in" id="sn-btn" style="--i:6"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>ประวัติ S/N · ประกัน · เคลม<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
@@ -1729,6 +1732,37 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <div class="hd"><b>FLY AWAY KIT</b><button class="x" id="kt-x" aria-label="ปิด">×</button></div>
     <div id="kt-body"><div class="empty"><span class="spin"></span></div></div>
   </div>
+</div>
+<div class="sheet-bg" id="chem-bg">
+  <div class="sheet">
+    <div class="hd"><b>สารเคมี</b><button class="x" id="chem-x" aria-label="ปิด">×</button></div>
+    <button class="btn" id="chem-scan" type="button" style="width:100%;margin-bottom:10px">สแกนป้ายเพื่อจ่าย (กล้อง)</button>
+    <div class="meta" style="margin:0 2px 8px">สแกน QR บนป้าย ทอ.๑๔๑ ก. → ใส่จำนวน → กดจ่าย ตัดสต็อกทันที (ใช้ได้เฉพาะพัสดุกลุ่มสารเคมี)</div>
+    <input class="search" id="chem-search" type="search" placeholder="ค้นหา ชื่อ / Part / LOCATION">
+    <div id="chem-list"><div class="empty"><span class="spin"></span></div></div>
+  </div>
+</div>
+<div class="sheet-bg" id="cq-bg">
+  <div class="sheet">
+    <div class="hd"><b>จ่ายสารเคมี</b><button class="x" id="cq-x" aria-label="ปิด">×</button></div>
+    <div class="info" id="cq-info"></div>
+    <label>จำนวนที่จ่าย</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn ghost" id="cq-m" type="button" style="width:56px;font-size:22px" aria-label="ลด">−</button>
+      <input id="cq-qty" type="number" inputmode="decimal" min="0" step="any" style="text-align:center;font-size:22px;font-weight:700">
+      <button class="btn ghost" id="cq-p" type="button" style="width:56px;font-size:22px" aria-label="เพิ่ม">+</button>
+    </div>
+    <label>จ่ายให้ช่าง</label><input id="cq-tech" list="techlist" autocomplete="off" placeholder="เลือกหรือพิมพ์ ยศ-ชื่อ นามสกุล">
+    <button class="btn" id="cq-submit" type="button" style="margin-top:12px">จ่าย (ตัดสต็อก)</button>
+    <button class="btn ghost" id="cq-full" type="button" style="margin-top:8px">เปิดการ์ดเต็ม (ยืม / ย้ายที่เก็บ / ประวัติ)</button>
+  </div>
+</div>
+<div class="sheet-bg" id="cs-bg" style="background:#000;-webkit-backdrop-filter:none;backdrop-filter:none">
+  <video id="cs-v" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
+  <div style="position:absolute;left:50%;top:50%;width:min(64vw,300px);height:min(64vw,300px);transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)"></div>
+  <div id="cs-msg" style="position:absolute;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 4px #000">เล็งกล้องที่ QR บนป้ายสารเคมี</div>
+  <button class="btn" id="cs-x" type="button" style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));min-width:160px">ปิดกล้อง</button>
+  <canvas id="cs-c" style="display:none"></canvas>
 </div>
 <div class="sheet-bg" id="tj-bg">
   <div class="sheet">
@@ -5524,9 +5558,131 @@ var QR=(function(){
       var hit=null; (rows||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.seq===seq) hit=l; }); });
       var l=state.lotMap&&state.lotMap[seq];
       if(!hit||!l){ toast('ไม่พบล็อต #'+seq+' ในคลัง (อาจจ่ายออกไปแล้ว) ลองดูที่หน้า ประวัติ',true); return; }
+      if(hit.grp==='สารเคมี'){ cqOpen(chmLotOf(seq)); return; }   /* สารเคมี: โหมดจ่ายเร็ว */
       scShow(l,hit);
     }).catch(function(e){ toast(e.message,true); });
   }
+
+  /* ---------- สารเคมี: รายการ + สแกนป้ายจ่ายเร็ว (เฉพาะกลุ่มสารเคมี) ---------- */
+  var CHM={q:null, scan:false, pause:false, timer:0, stream:null, from:'list'};
+  function chmLotOf(seq){
+    var out=null; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.seq===seq) out=Object.assign({part:g.part,name:g.name,unit:g.unit},l); }); });
+    return out;
+  }
+  function chmLots(){
+    var a=[]; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.grp==='สารเคมี') a.push(Object.assign({part:g.part,name:g.name,unit:g.unit},l)); }); });
+    a.sort(function(x,y){ var ex=x.expireIso||'9999', ey=y.expireIso||'9999'; return ex<ey?-1:ex>ey?1:(x.name||'').localeCompare(y.name||''); });
+    return a;
+  }
+  function chmExp(l){
+    if(!l.expireIso) return '';
+    var d=Math.round((new Date(l.expireIso+'T00:00:00')-new Date((state.today||new Date().toISOString().slice(0,10))+'T00:00:00'))/864e5);
+    var cls = d<0?'color:var(--bad);font-weight:700':(d<=90?'color:#b45309;font-weight:700':'');
+    return '<span style="'+cls+'">หมดอายุ '+esc(l.expire)+(d<0?' (หมดอายุแล้ว)':d<=90?' (อีก '+d+' วัน)':'')+'</span>';
+  }
+  function chmRender(){
+    var q=($('chem-search').value||'').trim().toLowerCase();
+    var rows=chmLots().filter(function(l){ return !q || [l.name,l.part,l.location,l.serial].join(' ').toLowerCase().indexOf(q)>=0; });
+    $('chem-list').innerHTML = rows.length ? rows.map(function(l){
+      return '<div class="card lift" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><br>'+
+        '<span class="meta">'+esc(l.part)+(l.location?' · '+esc(l.location):'')+' · คงเหลือ <b>'+fmtNum(l.qty)+' '+esc(l.unit||'')+'</b></span>'+(chmExp(l)?'<br><span class="meta">'+chmExp(l)+'</span>':'')+'</div>'+
+        '<button class="btn" type="button" data-cq="'+l.seq+'" style="width:auto;padding:0 18px">จ่าย</button></div>';
+    }).join('') : '<div class="empty">'+(state.stk?'ไม่มีสารเคมีในคลัง (ตั้งกลุ่มพัสดุเป็น "สารเคมี" ที่หน้าต่างแก้ไขล็อต)':'กำลังโหลด…')+'</div>';
+  }
+  function chmLoad(){ return run('getStock').then(function(r){ state.stk=r; chmRender(); return r; }).catch(function(e){ $('chem-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; }); }
+  function chmOpen(){ if(typeof closeDrawer==='function') closeDrawer(); $('chem-bg').classList.add('on'); $('chem-bg').firstElementChild.scrollTop=0; chmRender(); chmLoad(); }
+  $('chem-btn').addEventListener('click', chmOpen);
+  $('chem-x').addEventListener('click', function(){ $('chem-bg').classList.remove('on'); });
+  $('chem-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
+  $('chem-search').addEventListener('input', chmRender);
+  $('chem-list').addEventListener('click', function(e){ var b=e.target.closest('[data-cq]'); if(!b) return; var l=chmLotOf(Number(b.dataset.cq)); if(l) cqOpen(l); });
+
+  /* จ่ายเร็ว */
+  function cqOpen(l){
+    if(!l) return;
+    CHM.q=l; CHM.pause=true;
+    $('cq-info').innerHTML='<b>'+esc(l.name)+'</b><br><span class="meta">'+esc(l.part)+(l.location?' · ที่เก็บ '+esc(l.location):'')+' · คงเหลือ <b>'+fmtNum(l.qty)+' '+esc(l.unit||'')+'</b></span>'+(chmExp(l)?'<br><span class="meta">'+chmExp(l)+'</span>':'');
+    $('cq-qty').value=1; try{ $('cq-tech').value=localStorage.getItem('cm-tech')||''; }catch(e){ $('cq-tech').value=''; }
+    $('cq-bg').classList.add('on'); $('cq-bg').firstElementChild.scrollTop=0;
+  }
+  function cqClose(){ $('cq-bg').classList.remove('on'); CHM.q=null; CHM.pause=false; }
+  $('cq-x').addEventListener('click', cqClose);
+  $('cq-bg').addEventListener('click', function(e){ if(e.target===this) cqClose(); });
+  function cqStep(d){ var v=Number($('cq-qty').value)||0; $('cq-qty').value=Math.max(0,Math.round((v+d)*1000)/1000); }
+  $('cq-m').addEventListener('click', function(){ cqStep(-1); });
+  $('cq-p').addEventListener('click', function(){ cqStep(1); });
+  $('cq-full').addEventListener('click', function(){
+    var l=CHM.q; if(!l) return; var seq=l.seq; cqClose(); csStop(); $('chem-bg').classList.remove('on');
+    show('stk'); renderStock();
+    var hit=null; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(x){ if(x.seq===seq) hit=x; }); });
+    if(hit && state.lotMap && state.lotMap[seq]) scShow(state.lotMap[seq],hit);
+  });
+  $('cq-submit').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('cq-submit').click(); }); return; }
+    var l=CHM.q; if(!l) return;
+    var q=Number($('cq-qty').value), tech=$('cq-tech').value.trim();
+    if(!(q>0)){ toast('ใส่จำนวนที่จ่าย',true); return; }
+    if(q>l.qty){ toast('จำนวนเกินคงเหลือ ('+fmtNum(l.qty)+')',true); return; }
+    if(!tech){ toast('กรุณากรอกชื่อช่างที่รับ',true); return; }
+    var btn=$('cq-submit'); busy(btn,true);
+    run('issueFromLot',[{ lotSeq:l.seq, row:'', docNo:'', part:l.part, qty:q, payDate:state.today, tail:'', tech:tech, remark:'สารเคมี (สแกนจ่ายเร็ว)', by:state.by }]).then(function(){
+      try{ localStorage.setItem('cm-tech',tech); }catch(e){}
+      toast('จ่ายแล้ว: '+l.name+' × '+fmtNum(q)+' · เหลือ '+fmtNum(l.qty-q));
+      cqClose();
+      return run('getStock').then(function(r){ state.stk=r; chmRender(); });
+    }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
+  });
+
+  /* สแกนด้วยกล้องในแอป: BarcodeDetector (ถ้ามี) หรือ jsqr.js (iPhone/อื่นๆ) */
+  function csLib(){ return window.jsQR ? Promise.resolve() : new Promise(function(ok,no){ var t=document.createElement('script'); t.src='jsqr.js'; t.onload=ok; t.onerror=function(){ no(new Error('โหลดตัวอ่าน QR ไม่ได้ (ต้องออนไลน์ครั้งแรก)')); }; document.head.appendChild(t); }); }
+  function csMsg(t){ $('cs-msg').textContent=t; }
+  function csStop(){
+    CHM.scan=false; clearTimeout(CHM.timer);
+    if(CHM.stream){ CHM.stream.getTracks().forEach(function(t){ t.stop(); }); CHM.stream=null; }
+    try{ $('cs-v').srcObject=null; }catch(e){}
+    $('cs-bg').classList.remove('on');
+  }
+  function csHit(text){
+    var m=/[?&]l=(\d+)/.exec(text||''); if(!m){ csMsg('ไม่ใช่ป้ายพัสดุของระบบนี้'); return; }
+    var seq=Number(m[1]); CHM.pause=true;
+    function go(){
+      var l=chmLotOf(seq), raw=null; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(x){ if(x.seq===seq) raw=x; }); });
+      if(!l||!raw){ return false; }
+      if(raw.grp!=='สารเคมี'){ csMsg('ล็อต #'+seq+' '+l.name+' ไม่ใช่สารเคมี — ใช้กล้องมือถือสแกนตามปกติ'); setTimeout(function(){ CHM.pause=false; },1800); return true; }
+      try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+      cqOpen(l); csMsg('เล็งกล้องที่ QR บนป้ายสารเคมี'); return true;
+    }
+    if(!go()){
+      run('getStock').then(function(r){ state.stk=r; if(!go()){ csMsg('ไม่พบล็อต #'+seq+' ในคลัง (อาจจ่ายหมดแล้ว)'); setTimeout(function(){ CHM.pause=false; },1800); } })
+        .catch(function(e){ csMsg(e.message); setTimeout(function(){ CHM.pause=false; },1800); });
+    }
+  }
+  function csLoop(det){
+    if(!CHM.scan) return;
+    var v=$('cs-v'), c=$('cs-c');
+    function next(){ CHM.timer=setTimeout(function(){ csLoop(det); },180); }
+    if(CHM.pause||!v.videoWidth){ next(); return; }
+    if(det){
+      det.detect(v).then(function(r){ if(r&&r.length&&CHM.scan&&!CHM.pause) csHit(r[0].rawValue); next(); }).catch(next);
+    } else {
+      var w=Math.min(640,v.videoWidth), h=Math.round(w*v.videoHeight/v.videoWidth); c.width=w; c.height=h;
+      var cx=c.getContext('2d',{willReadFrequently:true}); cx.drawImage(v,0,0,w,h);
+      var im=cx.getImageData(0,0,w,h), r=window.jsQR(im.data,w,h,{inversionAttempts:'dontInvert'});
+      if(r&&r.data) csHit(r.data); next();
+    }
+  }
+  function csStart(){
+    if(!state.by){ askBy(function(){ csStart(); }); return; }
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('เปิดกล้องในแอปไม่ได้บนเครื่อง/เบราว์เซอร์นี้ — ใช้กล้องมือถือสแกนป้ายแทน (จะขึ้นหน้าจ่ายเร็วเหมือนกัน)',true); return; }
+    $('cs-bg').classList.add('on'); csMsg('กำลังเปิดกล้อง…'); CHM.pause=false;
+    var det=null; try{ if('BarcodeDetector' in window) det=new BarcodeDetector({formats:['qr_code']}); }catch(e){ det=null; }
+    Promise.all([ det?Promise.resolve():csLib(), navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false}) ]).then(function(r){
+      CHM.stream=r[1]; var v=$('cs-v'); v.srcObject=CHM.stream; return v.play();
+    }).then(function(){ CHM.scan=true; csMsg('เล็งกล้องที่ QR บนป้ายสารเคมี'); csLoop(det); return run('getStock').then(function(r){ state.stk=r; chmRender(); }); })
+      .catch(function(e){ csStop(); toast((e&&e.name==='NotAllowedError')?'ไม่ได้รับอนุญาตใช้กล้อง — เปิดสิทธิ์กล้องให้เบราว์เซอร์':(e&&e.message)||'เปิดกล้องไม่สำเร็จ',true); });
+  }
+  $('chem-scan').addEventListener('click', csStart);
+  $('cs-x').addEventListener('click', csStop);
   if(/[?&]l=\d+/.test(location.search)) setTimeout(scanLot,1600);
   /* เปิดอัตโนมัติ: ?pc=1 หรือ เปิดแอปที่ติดตั้งบนคอมและติ๊กไว้ */
   try{
