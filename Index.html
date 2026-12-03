@@ -203,6 +203,8 @@
   /* ---- หน้าต่างย่อย (กระจก + เฟดสเกล) ---- */
   #u-bg{z-index:70}
   .sheet-bg{position:fixed;inset:0;background:rgba(7,27,53,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:50;display:none}
+  #cn-bg .sheet{top:0;height:100%;max-height:none;max-width:760px;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top))}
+  .cn-it{margin-bottom:10px;padding:12px 14px}.cn-it.off{opacity:.55}
   #cq-bg{z-index:55}#cs-bg{z-index:54}
   .sheet-bg.on{display:block;animation:fadeIn .3s var(--ease)}
   .sheet-bg.on .sheet{animation:sheetIn .38s var(--ease)}
@@ -950,6 +952,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button class="dr-it dr-in" id="tp-btn" style="--i:2"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>พิมพ์ป้ายหลายใบ</button>
   <button class="dr-it dr-in" id="cnt-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ตรวจนับพัสดุ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
   <button class="dr-it dr-in" id="chem-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 002.6 4.5h8.8A3 3 0 0019 17l-5-9V3"/><path d="M7.5 14h9"/></svg>สารเคมี · สแกนจ่ายเร็ว</button>
+  <button class="dr-it dr-in" id="cn-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15v6M14 18h6"/></svg>คอนซูม · รายการเบิกตามรอบ</button>
   <div class="dr-sec dr-in" style="--i:4">ข้อมูล</div>
   <button class="dr-it dr-in" id="his-btn" style="--i:5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
   <button class="dr-it dr-in" id="sn-btn" style="--i:6"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>ประวัติ S/N · ประกัน · เคลม<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
@@ -1731,6 +1734,14 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <div class="sheet">
     <div class="hd"><b>FLY AWAY KIT</b><button class="x" id="kt-x" aria-label="ปิด">×</button></div>
     <div id="kt-body"><div class="empty"><span class="spin"></span></div></div>
+  </div>
+</div>
+<div class="sheet-bg" id="cn-bg">
+  <div class="sheet">
+    <div class="hd"><b>คอนซูม · รายการเบิกตามรอบ</b><button class="x" id="cn-x" aria-label="ปิด">×</button></div>
+    <div class="meta" style="margin:0 2px 10px">พัสดุกลุ่มสารเคมี/คอนซูม · สารเคมีประมาณการให้พอใช้ 6 เดือนจากประวัติการจ่าย (หักคงเหลือ) · ตัวอื่นกรอกจำนวนเอง · แก้จำนวนได้ แล้วกดส่งไปหน้าเบิกเมื่อถึงรอบ</div>
+    <div id="cn-body"><div class="empty"><span class="spin"></span></div></div>
+    <button class="btn" id="cn-send" type="button" style="margin-top:12px">ส่งไปหน้าเบิก</button>
   </div>
 </div>
 <div class="sheet-bg" id="chem-bg">
@@ -5566,6 +5577,86 @@ var QR=(function(){
     }).catch(function(e){ toast(e.message,true); });
   }
 
+
+  /* ---------- คอนซูม: รายการเบิกตามรอบ (ประมาณการ + จดเพิ่มเอง + ส่งไปหน้าเบิก) ---------- */
+  var CN={data:null};
+  function cnLoad(){
+    return run('getConsume').then(function(d){ CN.data=d; cnRender(); }).catch(function(e){ $('cn-body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
+  }
+  function cnItemHtml(x){
+    var info=[esc(x.part), 'คงเหลือ <b>'+fmtNum(x.remain)+' '+esc(x.unit||'')+'</b>'];
+    if(x.chem){ info.push(x.months ? 'ใช้เฉลี่ย <b>'+fmtNum(x.rate)+'</b>/เดือน (ข้อมูล '+x.months+' เดือน) → 6 เดือน ≈ '+fmtNum(x.need6) : 'ยังไม่มีประวัติการจ่าย'); }
+    var warn=(x.low?'<span style="color:var(--bad);font-weight:700">ต่ำกว่าขั้นต่ำ</span> ':'')+((x.chem&&x.months&&x.months<3)?'<span style="color:#b45309">ข้อมูลน้อย ตรวจจำนวนเอง</span>':'');
+    return '<div class="card cn-it'+(x.skip?' off':'')+'" data-cp="'+esc(x.part)+'" data-sg="'+x.suggested+'">'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>'+esc(x.name)+'</b>'+
+      '<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;white-space:nowrap"><input type="checkbox" class="cn-inc" style="width:auto;margin:0"'+(x.skip?'':' checked')+'> เบิกรอบนี้</label></div>'+
+      '<div class="meta">'+info.join(' · ')+'</div>'+(warn?'<div class="meta">'+warn+'</div>':'')+
+      '<div class="row2"><div><label>ขั้นต่ำที่ต้องมี</label><input class="cn-min" type="number" inputmode="decimal" min="0" value="'+(x.min==null?'':x.min)+'"></div>'+
+      '<div><label>จำนวนที่จะเบิก'+(x.est==null?' (ระบบประมาณ)':'')+'</label><input class="cn-qty" type="number" inputmode="decimal" min="0" value="'+x.qty+'"></div></div>'+
+      '<input class="cn-note" placeholder="หมายเหตุ" value="'+esc(x.note||'')+'" style="margin-top:6px"></div>';
+  }
+  function cnRender(){
+    var d=CN.data||{items:[],extras:[]};
+    var h='<div class="meta" style="margin:4px 2px 6px"><b>รายการประจำ</b> ('+d.items.length+')</div>';
+    h+=d.items.length ? d.items.map(cnItemHtml).join('') : '<div class="empty">ยังไม่มีพัสดุกลุ่มสารเคมี/คอนซูม (ตั้งกลุ่มที่หน้าต่างแก้ไขล็อตในหน้าคลัง)</div>';
+    h+='<div class="meta" style="margin:14px 2px 6px;display:flex;justify-content:space-between;align-items:center"><b>จดเพิ่มเอง (นอกเหนือจากที่มี)</b>'+(d.extras.length?'<button class="btn ghost" type="button" id="cn-clr" style="width:auto;padding:0 12px;height:32px;font-size:13px">ล้างทั้งหมด</button>':'')+'</div>';
+    h+=d.extras.map(function(e){ return '<div class="card cn-it" style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b>'+esc(e.name)+'</b> × '+fmtNum(e.qty)+' '+esc(e.unit)+'<div class="meta">'+(e.part?esc(e.part)+' · ':'')+esc(e.note||'')+'</div></div><button class="btn ghost" type="button" data-cdx="'+e.id+'" style="width:auto;padding:0 12px;height:36px" aria-label="ลบ">ลบ</button></div>'; }).join('');
+    h+='<div class="card cn-it"><div class="row2"><div><label>ชื่อพัสดุ</label><input id="cn-xn"></div><div><label>Part number (ถ้ามี)</label><input id="cn-xp" autocapitalize="characters"></div></div>'+
+       '<div class="row2"><div><label>จำนวน</label><input id="cn-xq" type="number" inputmode="decimal" min="0" value="1"></div><div><label>หน่วยนับ</label><input id="cn-xu" value="EA"></div></div>'+
+       '<input id="cn-xt" placeholder="หมายเหตุ (เช่น ช่างต้องการ)" style="margin-top:6px"><button class="btn ghost" type="button" id="cn-xadd" style="margin-top:8px">+ เพิ่มรายการ</button></div>';
+    $('cn-body').innerHTML=h; cnCount();
+  }
+  function cnLines(){
+    var out=[]; var d=CN.data||{items:[],extras:[]};
+    document.querySelectorAll('#cn-body .cn-it[data-cp]').forEach(function(el){
+      var inc=el.querySelector('.cn-inc').checked, q=Number(el.querySelector('.cn-qty').value);
+      if(!inc||!(q>0)) return; var it=d.items.filter(function(x){ return x.part===el.dataset.cp; })[0]; if(!it) return;
+      out.push({ part:it.part, name:it.name, qty:q, unit:it.unit||'EA' });
+    });
+    d.extras.forEach(function(e){ out.push({ part:e.part||'', name:e.name, qty:e.qty, unit:e.unit||'EA' }); });
+    return out;
+  }
+  function cnCount(){ var n=cnLines().length; $('cn-send').textContent='ส่งไปหน้าเบิก ('+n+' รายการ)'; $('cn-send').disabled=!n; }
+  function cnSaveItem(el){
+    var it=((CN.data||{}).items||[]).filter(function(x){ return x.part===el.dataset.cp; })[0]; if(!it) return;
+    var qty=el.querySelector('.cn-qty').value, sg=Number(el.dataset.sg), est = (qty!=='' && Number(qty)===sg) ? '' : qty;
+    run('saveConsumeItem',[{ part:el.dataset.cp, min:el.querySelector('.cn-min').value, est:est, note:el.querySelector('.cn-note').value, skip:!el.querySelector('.cn-inc').checked, by:state.by }])
+      .then(function(){ it.min=el.querySelector('.cn-min').value===''?null:Number(el.querySelector('.cn-min').value); it.est=est===''?null:Number(est); it.note=el.querySelector('.cn-note').value; it.skip=!el.querySelector('.cn-inc').checked; el.classList.toggle('off',it.skip); })
+      .catch(function(e){ toast(e.message,true); });
+  }
+  function cnOpen(){ $('cn-bg').classList.add('on'); $('cn-bg').firstElementChild.scrollTop=0; if(!CN.data) $('cn-body').innerHTML='<div class="empty"><span class="spin"></span></div>'; cnLoad(); }
+  $('cn-btn').addEventListener('click', cnOpen);
+  $('cn-x').addEventListener('click', function(){ $('cn-bg').classList.remove('on'); });
+  $('cn-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
+  $('cn-body').addEventListener('change', function(e){
+    var el=e.target.closest('.cn-it[data-cp]'); if(!el) return;
+    if(!state.by){ askBy(function(){}); return; }
+    cnSaveItem(el); cnCount();
+  });
+  $('cn-body').addEventListener('input', function(e){ if(e.target.classList.contains('cn-qty')) cnCount(); });
+  $('cn-body').addEventListener('click', function(e){
+    var del=e.target.closest('[data-cdx]'), clr=e.target.closest('#cn-clr'), add=e.target.closest('#cn-xadd');
+    if(del){ run('deleteConsumeExtra',[{ id:del.dataset.cdx }]).then(cnLoad).catch(function(er){ toast(er.message,true); }); }
+    else if(clr){ if(confirm('ล้างรายการที่จดเพิ่มเองทั้งหมด?')) run('deleteConsumeExtra',[{ all:true }]).then(cnLoad).catch(function(er){ toast(er.message,true); }); }
+    else if(add){
+      if(!state.by){ askBy(function(){ add.click(); }); return; }
+      run('saveConsumeExtra',[{ name:$('cn-xn').value, part:$('cn-xp').value, qty:$('cn-xq').value, unit:$('cn-xu').value, note:$('cn-xt').value, by:state.by }]).then(cnLoad).catch(function(er){ toast(er.message,true); });
+    }
+  });
+  $('cn-send').addEventListener('click', function(){
+    var L=cnLines(); if(!L.length) return;
+    if(L.length>50){ toast('เบิกได้ไม่เกิน 50 รายการต่อครั้ง (ตอนนี้ '+L.length+') ลดรายการหรือแบ่งส่งเป็น 2 ครั้ง',true); return; }
+    $('cn-bg').classList.remove('on'); show('req');
+    $('r-items').innerHTML='';
+    L.forEach(function(x){
+      var d=addItem();
+      d.querySelector('.f-part').value=x.part; d.querySelector('.f-name').value=x.name; d.querySelector('.f-qty').value=x.qty; d.querySelector('.f-unit').value=x.unit;
+      d.querySelector('.f-type').value='SP'; d.dataset.tyManual='1'; instToggle(d);
+    });
+    if(!$('r-issue').value) $('r-issue').value='เบิกพัสดุคอนซูมตามรอบ';
+    $('r-urg').value='เบิกธรรมดา';
+    toast('นำ '+L.length+' รายการมาที่หน้าเบิกแล้ว เลือกหมายเลขเครื่องและผู้เบิก แล้วกด บันทึกใบเบิก');
+  });
   /* ---------- สารเคมี: รายการ + สแกนป้ายจ่ายเร็ว (เฉพาะกลุ่มสารเคมี) ---------- */
   var CHM={q:null, scan:false, pause:false, timer:0, stream:null, from:'list'};
   function chmLotOf(seq){
