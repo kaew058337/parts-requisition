@@ -704,6 +704,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:14px}
 .dt .ty.lru{background:#e0ecfb;color:#0f3d73}
 .dt-acts{display:flex;gap:5px;justify-content:flex-end;flex-wrap:nowrap}
 #h-list .dt-acts{flex-wrap:wrap;min-width:140px;justify-content:flex-start}
+#h-list .dt th:last-child,#h-list .dt td:last-child{position:sticky;right:0;background:var(--card);box-shadow:-6px 0 8px -6px rgba(0,0,0,.18)}
 #h-list .dt td .chip{white-space:nowrap}
 .dt-b{border:1px solid #b9cde8;background:#eef4fc;color:var(--navy-royal);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
 .dt-b:hover{background:#dbe8f8}
@@ -4721,7 +4722,13 @@ var QR=(function(){
   };
   HT_COLS.rcv2 = HT_COLS.rcv;
   function histTable(k,headers,HM){
-    var spec=(HT_COLS[k]||[]).map(function(c){ return { i:(c[0]==='#chip'?-1:headers.indexOf(c[0])), t:c[1], cls:c[2]||'', f:c[3]||'', raw:c[0] }; }).filter(function(c){ return c.i>=0 || c.raw==='#chip'; });
+    var known={}; (HT_COLS[k]||[]).forEach(function(c){ known[c[0]]=c; });
+    var spec=[]; headers.forEach(function(h,i){
+      if(!HM.some(function(m){ return m.r[i]!=='' && m.r[i]!=null; })) return;   /* ซ่อนคอลัมน์ที่ว่างทุกแถว (เหมือนการ์ด) */
+      var c=known[h]; spec.push({ i:i, t:h, cls:c?c[2]||'':'nw', f:c?c[3]||'':'', raw:h });
+      if(spec.length===2) spec.push({ i:-1, t:'สถานะ', cls:'nw', f:'', raw:'#chip' });
+    });
+    if(!spec.some(function(c){ return c.i<0; })) spec.push({ i:-1, t:'สถานะ', cls:'nw', f:'', raw:'#chip' });
     var cols=spec.map(function(c,j){ return {k:'c'+j, t:c.t, sort:1, cls:c.cls, al:/\br\b/.test(c.cls)?'r':''}; });
     cols.push({k:'act',t:'',cls:'nw'});
     var rs=HM.map(function(m){
