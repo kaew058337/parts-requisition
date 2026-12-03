@@ -3364,6 +3364,20 @@ function snWatch(id, getSeq){
     $('pz-edit').setAttribute('aria-expanded',open?'true':'false'); $('pz-edit').textContent=open?'เสร็จ':'แก้ไข';
   }
   $('pz-edit').addEventListener('click', function(){ pzDrawer($('pz-edit').getAttribute('aria-expanded')!=='true'); });
+  /* ปัดซ้าย/ขวาเพื่อเลื่อนดูรูป (มือถือ) */
+  (function(){
+    var img=$('pz-img'), x0=null, y0=0, dx=0;
+    img.style.touchAction='pan-y'; img.style.transition='transform .18s ease,opacity .18s ease';
+    img.addEventListener('touchstart', function(e){ if(e.touches.length!==1){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; img.style.transition='none'; }, {passive:true});
+    img.addEventListener('touchmove', function(e){ if(x0==null) return; dx=e.touches[0].clientX-x0; if(Math.abs(e.touches[0].clientY-y0)>Math.abs(dx)){ return; } img.style.transform='translateX('+dx+'px)'; }, {passive:true});
+    img.addEventListener('touchend', function(){
+      if(x0==null) return; var L=ppList(PP.part), n=PP.cur+(dx<-50?1:dx>50?-1:0); x0=null;
+      img.style.transition='transform .18s ease,opacity .18s ease';
+      if(n!==PP.cur && n>=0 && n<L.length){ img.style.transform='translateX('+(dx<0?-60:60)+'px)'; img.style.opacity='0';
+        setTimeout(function(){ ppView(PP.part,n); img.style.transition='none'; img.style.transform='translateX('+(dx<0?60:-60)+'px)'; void img.offsetWidth; img.style.transition='transform .18s ease,opacity .18s ease'; img.style.transform=''; img.style.opacity=''; },150);
+      } else img.style.transform='';
+    });
+  })();
   $('pz-strip').addEventListener('click', function(e){ var i=e.target.closest('[data-pk]'); if(i) ppView(PP.part,Number(i.dataset.pk)); });
   $('pz-add').addEventListener('click', function(){ var f=ppFreeSlot(PP.part); if(f>0) ppPick(PP.part,PP.name,f); });
   function ppDelFiles(keys){ var pf=[]; keys.forEach(function(k){ if(k){ pf.push(k+'.jpg',k+'_t.jpg'); } }); if(!pf.length) return Promise.resolve();

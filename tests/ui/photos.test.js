@@ -44,4 +44,15 @@ module.exports = [
     t.eq(calls.filter(x => x.name === 'rpc_delete_part_photo').length, 1);
     t.eq(await page.locator('#pz-bg.on').count(), 1); t.eq(await page.locator('#pz-img').getAttribute('src').then(s => /x2\.jpg/.test(s)), true); await ctx.close();
   }],
+  ['ปัดซ้าย/ขวาที่รูปเพื่อเลื่อนดู (รูปที่ 1→2→1) และไม่เลยขอบ', async (b) => {
+    const o = await app(b, { AAA: { p: 'k1', t: 1, more: [{ i: 1, p: 'x2', t: 1 }] } }); const { page, ctx, errors } = o;
+    const swipe = (dx) => page.evaluate((dx) => { const el = document.getElementById('pz-img'); const T = (type, x) => { const tc = new Touch({ identifier: 1, target: el, clientX: x, clientY: 100 }); el.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [tc], changedTouches: [tc], bubbles: true, cancelable: true })); }; T('touchstart', 200); T('touchmove', 200 + dx); T('touchend', 200 + dx); }, dx);
+    const sub = () => page.textContent('#pz-sub');
+    t.ok((await sub()).includes('1/2'));
+    await swipe(80); await page.waitForTimeout(400); t.ok((await sub()).includes('1/2'), 'รูปแรก ปัดขวาไม่ไปไหน');
+    await swipe(-90); await page.waitForTimeout(400); t.ok((await sub()).includes('2/2'));
+    await swipe(-90); await page.waitForTimeout(400); t.ok((await sub()).includes('2/2'), 'รูปสุดท้าย ปัดซ้ายไม่ไปไหน');
+    await swipe(90); await page.waitForTimeout(400); t.ok((await sub()).includes('1/2'));
+    t.eq(errors.length, 0, errors.join(' / ')); await ctx.close();
+  }],
 ];
