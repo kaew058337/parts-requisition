@@ -1030,7 +1030,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
       <div id="recon-bar" style="display:none;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fde7e5;color:var(--bad);font-size:14px"></div>
       <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px">
         <input class="search" id="k-search" type="search" placeholder="ค้นหา Part / ชื่อ / Serial / LOCATION" style="flex:1;min-width:0;margin:0">
-        <select id="k-grp" aria-label="กลุ่มพัสดุ" style="width:auto;flex:none;min-width:0;max-width:112px;height:auto;padding:0 28px 0 12px;margin:0;font-size:14px;font-weight:700;border-radius:999px;align-self:stretch"><option value="">ทุกกลุ่ม</option><option value="สารเคมี">สารเคมี</option><option value="-">ทั่วไป</option></select>
+        <select id="k-grp" aria-label="กลุ่มพัสดุ" style="width:auto;flex:none;min-width:0;max-width:112px;height:auto;padding:0 28px 0 12px;margin:0;font-size:14px;font-weight:700;border-radius:999px;align-self:stretch"><option value="">ทุกกลุ่ม</option><option value="สารเคมี">สารเคมี</option><option value="คอนซูม">คอนซูม</option><option value="-">ทั่วไป</option></select>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 2px 10px">
         <div class="meta" id="k-sum" style="flex:1;margin:0"></div>
@@ -1179,7 +1179,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
         <select id="p-cond"><option value=""></option><option>NE</option><option>NS</option><option>OH</option><option>SV</option><option>RP</option><option>AR</option><option>US</option><option>FN</option></select></div>
       <div><label>LOCATION</label><input id="p-loc"></div>
     </div>
-    <label>กลุ่มพัสดุ</label><select id="p-grp"><option value="">ตามเดิมของ P/N นี้ (ครั้งแรก = ทั่วไป)</option><option value="สารเคมี">สารเคมี</option><option value="-">ทั่วไป</option></select>
+    <label>กลุ่มพัสดุ</label><select id="p-grp"><option value="">ตามเดิมของ P/N นี้ (ครั้งแรก = ทั่วไป)</option><option value="สารเคมี">สารเคมี</option><option value="คอนซูม">คอนซูม (ไม่นับวันรอ)</option><option value="-">ทั่วไป</option></select>
 
     <div class="sec">เอกสารประกอบ</div>
     <label>วันที่รับพัสดุ (บันทึกในชีท รับ และเป็นวันที่จ่ายในชีทเบิก)</label><input id="p-date" type="date">
@@ -1441,7 +1441,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <label>จำนวนคงเหลือ</label><input id="ed-qty" type="number" inputmode="decimal" min="0" step="any">
     <label>ประเภทพัสดุ</label><select id="ed-type"><option value="LRU">LRU</option><option value="SP">SP</option></select>
     <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:400"><input type="checkbox" id="ed-typeall" style="width:auto;margin:0"> ใช้ประเภทนี้กับทุกล็อตของ P/N นี้</label>
-    <label>กลุ่มพัสดุ</label><select id="ed-grp"><option value="-">ทั่วไป</option><option value="สารเคมี">สารเคมี</option></select>
+    <label>กลุ่มพัสดุ</label><select id="ed-grp"><option value="-">ทั่วไป</option><option value="สารเคมี">สารเคมี</option><option value="คอนซูม">คอนซูม (ไม่นับวันรอ)</option></select>
     <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:400"><input type="checkbox" id="ed-grpall" style="width:auto;margin:0"> ใช้กลุ่มนี้กับทุกล็อตของ P/N นี้</label>
     <label>S/N</label><input id="ed-sn" autocomplete="off" autocapitalize="characters">
     <div class="meta" style="margin:6px 0" id="ed-note">เมื่อบันทึก ระบบจะแก้ในชีท รับ / จ่าย / ยืมพัสดุ / ใบเบิก / เคลม / คลังพัสดุ ให้ตรงกันทั้งหมด</div>
@@ -1518,7 +1518,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
       <div><label>LOCATION</label><input id="o-loc"></div>
       <div><label>วันหมดอายุ</label><input id="o-exp" type="date"></div>
     </div>
-    <label>กลุ่มพัสดุ</label><select id="o-grp"><option value="">ตามเดิมของ P/N นี้ (ครั้งแรก = ทั่วไป)</option><option value="สารเคมี">สารเคมี</option><option value="-">ทั่วไป</option></select>
+    <label>กลุ่มพัสดุ</label><select id="o-grp"><option value="">ตามเดิมของ P/N นี้ (ครั้งแรก = ทั่วไป)</option><option value="สารเคมี">สารเคมี</option><option value="คอนซูม">คอนซูม (ไม่นับวันรอ)</option><option value="-">ทั่วไป</option></select>
     <div id="o-kit-wrap"><label>เก็บในชุด FLY AWAY KIT (ถ้ามี)</label>
       <select id="o-kit"><option value="">— ไม่ใช่ (คลังปกติ) —</option><option>FLY AWAY KIT 1</option><option>FLY AWAY KIT 2</option></select></div>
     <div id="o-now-wrap" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(26,86,219,.07)">
@@ -1632,7 +1632,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <div class="row2">
       <div><label>COND</label><select id="df-cond"><option value=""></option><option>NE</option><option>NS</option><option>OH</option><option>SV</option><option>RP</option><option>AR</option><option>US</option><option>FN</option></select></div>
       <div id="df-locw"><label>LOCATION</label><input id="df-loc"></div>
-      <div><label>กลุ่มพัสดุ</label><select id="df-grp"><option value="">ไม่เปลี่ยน</option><option value="สารเคมี">สารเคมี</option><option value="-">ทั่วไป</option></select></div>
+      <div><label>กลุ่มพัสดุ</label><select id="df-grp"><option value="">ไม่เปลี่ยน</option><option value="สารเคมี">สารเคมี</option><option value="คอนซูม">คอนซูม (ไม่นับวันรอ)</option><option value="-">ทั่วไป</option></select></div>
     </div>
     <div class="sec">เอกสารประกอบ</div>
     <div class="row2">

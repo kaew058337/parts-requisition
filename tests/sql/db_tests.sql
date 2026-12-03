@@ -90,5 +90,19 @@ begin
     n := n + 2;
   end if;
 
+  -- 8) พัสดุคอนซูม: P/N ที่อยู่กลุ่ม คอนซูม/สารเคมี ไม่มีวันครบกำหนด (due = null) และไม่นับเกินกำหนด ; ของทั่วไปยังมี due
+  select q.part_no into pt from requisitions q where not q.cancelled and q.doc_no ~ '^\d{9}$' and q.part_no <> '' and q.req_date is not null
+     and exists (select 1 from receipts x where x.part_no = q.part_no and x.item_group = '') limit 1;
+  if pt is null then sk := sk + 1; else
+    if (select due from v_req_status where part_no = pt order by seq desc limit 1) is null then raise exception 'TEST FAILED: ของทั่วไปต้องมี due'; end if;
+    update receipts set item_group = 'คอนซูม' where part_no = pt;
+    if (select due from v_req_status where part_no = pt order by seq desc limit 1) is not null then raise exception 'TEST FAILED: คอนซูมต้องไม่มี due'; end if;
+    if exists (select 1 from jsonb_array_elements(rpc_get_kpi('{}'::jsonb)->'topOverdue') e where e->>'part' = pt) then raise exception 'TEST FAILED: คอนซูมต้องไม่ขึ้นเกินกำหนด'; end if;
+    perform rpc_get_dashboard(''); perform rpc_get_pending_receive();
+    begin perform rpc_edit_lot(jsonb_build_object('seq', (select seq from v_lots where part_no = pt limit 1), 'group', 'ผิด', 'by', 't')); raise exception 'TEST FAILED: กลุ่มผิดต้องถูกปฏิเสธ';
+    exception when others then if sqlerrm like 'TEST FAILED%' then raise; end if; end;
+    n := n + 1;
+  end if;
+
   raise exception 'TESTS PASSED % (ข้าม % เพราะไม่มีข้อมูลตัวอย่าง) — rollback แล้ว', n, sk;
 end $$;
