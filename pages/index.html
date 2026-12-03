@@ -1397,6 +1397,16 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 </div>
 
 <!-- ===== sheet: แก้ไขพัสดุในคลัง ===== -->
+<div class="sheet-bg" id="eq-bg">
+  <div class="sheet">
+    <div class="hd"><b>แก้จำนวนที่รับ</b><button class="x" id="eq-x" aria-label="ปิด">×</button></div>
+    <div class="info" id="eq-info"></div>
+    <label>จำนวนที่รับจริง</label><input id="eq-qty" type="number" inputmode="decimal" min="0" step="any">
+    <label id="eq-sync-wrap" style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="eq-sync" style="width:auto"><span>แก้จำนวนในใบเบิกให้ตรงด้วย</span></label>
+    <div class="meta" style="margin:6px 0">แก้ได้แม้จ่ายออกไปแล้ว แต่ต้องไม่น้อยกว่าจำนวนที่จ่าย/ยืมออกไปแล้ว · ถ้าลดต่ำกว่านั้น ให้ยกเลิกรายการจ่ายก่อน · บันทึกลงประวัติแก้ไขทุกครั้ง</div>
+    <button class="btn" id="eq-submit">บันทึก</button>
+  </div>
+</div>
 <div class="sheet-bg" id="ei-bg">
   <div class="sheet">
     <div class="hd"><b>แก้ไขการจ่าย</b><button class="x" id="ei-x" aria-label="ปิด">×</button></div>
@@ -4630,6 +4640,7 @@ var QR=(function(){
       if(!q || qm(r.join(' '),q)) list.push({ r:r, paid:d.paid ? d.paid[i] : false });
     });
     state.histRows = list.map(function(x){ return x.r; });
+    state.histHeaders = d.headers;
     var skipNote = (d.skipped>0) ? '<div class="info" style="margin:0 0 10px">ข้าม '+d.skipped+' แถวในชีท เบิก ที่ข้อมูลไม่ครบ (ไม่มีหมายเลขการเบิก) · ตรวจที่เมนูในชีท: ระบบเบิก-จ่าย → ตรวจแถวใบเบิกที่ข้อมูลไม่ครบ</div>' : '';
     if(!list.length){ $('h-list').innerHTML=skipNote+emp('clock','ยังไม่มีประวัติ','เมื่อมีการเบิก รับ จ่าย หรือส่งคืน จะแสดงที่นี่'); return; }
     var iDoc = k==='req' ? 1 : d.headers.indexOf('เลขเอกสารการเบิก');
@@ -4656,6 +4667,10 @@ var QR=(function(){
       else if(k==='iss'){
         if(r[iDoc]!=='ประวัติเดิม' && (x.paid || r[iDoc]==='จ่ายตรง')) btns='<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-ei="'+ri+'">แก้ไข</button></div>';
         chip=r[iDoc]==='ประวัติเดิม'?'<span class="chip">ประวัติเดิม</span>':x.paid?'<span class="chip ok">จ่ายให้ช่างแล้ว</span>':'<span class="chip">โอนเข้าใบเบิก</span>'; }
+      if(k==='rcv' && r[iDoc]!=='ประวัติเดิม' && !r[d.headers.indexOf('serial number')]){
+        var eqb='<button class="btn ghost sm" data-eq="'+ri+'">แก้จำนวนที่รับ</button>';
+        btns = btns ? btns.replace(/<\/div>$/, eqb+'</div>') : '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+eqb+'</div>';
+      }
       if((k==='rcv'||k==='rcv2'||k==='ret'||(k==='iss' && (x.paid || r[iDoc]==='จ่ายตรง'))) && r[iDoc]!=='ประวัติเดิม' && !(k==='ret' && (r[10]||'').indexOf('[นำเข้าจากไฟล์เดิม]')===0)){
         var cb='<button class="btn ghost danger sm" data-ce="'+ri+'">ยกเลิกรายการนี้</button>';
         btns = btns ? btns.replace(/<\/div>$/, cb+'</div>') : '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+cb+'</div>';
@@ -4711,6 +4726,29 @@ var QR=(function(){
     }]).then(function(res){
       $('e-bg').classList.remove('on');
       toast(res.changed ? 'แก้ไขใบเบิกแล้ว' : 'ไม่มีการเปลี่ยนแปลง');
+      loadHistory(); boot();
+    }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
+  });
+
+  /* ---------- แก้จำนวนที่รับ (แม้ล็อตจ่ายหมดแล้ว) ---------- */
+  var EQ=null;
+  function openEq(r){
+    if(!r) return; EQ=r; var hd=state.histHeaders||[]; var src=hd.indexOf('แหล่งที่มา')>=0 ? r[hd.indexOf('แหล่งที่มา')] : 'ใบเบิก';
+    $('eq-info').innerHTML='<b>'+esc(r[4])+'</b><br><span class="meta">'+esc(r[3])+' · เลขเบิก '+esc(r[1]||'-')+' · ลำดับรับ '+esc(r[0])+' · บันทึกไว้ '+esc(r[7])+' '+esc(r[8])+'</span>';
+    $('eq-qty').value=String(r[7]).replace(/,/g,''); $('eq-sync').checked=false;
+    $('eq-sync-wrap').style.display = (r[1] && src==='ใบเบิก') ? 'flex' : 'none';
+    $('eq-bg').classList.add('on');
+  }
+  $('eq-x').addEventListener('click', function(){ $('eq-bg').classList.remove('on'); });
+  $('eq-bg').addEventListener('click', function(ev){ if(ev.target===this) this.classList.remove('on'); });
+  $('eq-submit').addEventListener('click', function(){
+    if(!state.by){ askBy(function(){ $('eq-submit').click(); }); return; }
+    if(!EQ) return;
+    var q=$('eq-qty').value; if(!(Number(q)>0)){ toast('กรอกจำนวนที่มากกว่า 0',true); return; }
+    var btn=this; busy(btn,true);
+    run('editReceiptQty',[{ seq:EQ[0], qty:q, syncReq:$('eq-sync').checked, by:state.by }]).then(function(res){
+      $('eq-bg').classList.remove('on');
+      toast(res.changed ? 'แก้จำนวนรับเป็น '+fmtNum(res.qty)+' แล้ว'+(res.reqSynced?' (แก้ใบเบิกตามด้วย)':'') : 'ไม่มีการเปลี่ยนแปลง');
       loadHistory(); boot();
     }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
   });
@@ -4840,6 +4878,7 @@ var QR=(function(){
     if(di){ var rd=state.histRows[Number(di.dataset.di)]; if(!rd) return;
       run('getDocInfo',[rd[0]]).then(function(row){ dwForm([row.seq], row); }).catch(function(er){ toast(er.message,true); }); return; }
     var ce = e.target.closest('button[data-ce]'); if(ce){ openCancelEntry(state.histRows[Number(ce.dataset.ce)]); return; }
+    var beq = e.target.closest('button[data-eq]'); if(beq){ openEq(state.histRows[Number(beq.dataset.eq)]); return; }
     var bei = e.target.closest('button[data-ei]'); if(bei){ openEi(state.histRows[Number(bei.dataset.ei)]); return; }
     var bty = e.target.closest('button[data-ty]'); if(bty){ openTy(state.histRows[Number(bty.dataset.ty)]); return; }
     var be = e.target.closest('button[data-ed]'); if(be){ openEdit(state.histRows[Number(be.dataset.ed)]); return; }

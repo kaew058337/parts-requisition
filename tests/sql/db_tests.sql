@@ -3,7 +3,7 @@
 -- ผลลัพธ์: error ข้อความขึ้นต้น "TESTS PASSED n" = ผ่านหมด / "TEST FAILED: ..." = ไม่ผ่าน
 -- ทดสอบที่ต้องใช้ข้อมูลจริงในตาราง จะข้ามเองถ้าไม่มีข้อมูลตัวอย่าง (นับเป็น skipped)
 do $$
-declare n int := 0; sk int := 0; res jsonb; d text; s bigint; a text; b text; c int; pt text; pp text;
+declare n int := 0; sk int := 0; res jsonb; d text; s bigint; a text; b text; c int; pt text; pp text; c0 numeric; c1 numeric;
 begin
   -- 1) bootstrap ส่ง parts พร้อมฟิลด์ type
   res := rpc_get_bootstrap();
@@ -77,6 +77,18 @@ begin
   select path into pp from part_photos where part_no='TEST-PHOTO';
   if res->>'old' <> 'main1' or pp <> 'e1b' then raise exception 'TEST FAILED: ลบรูปหลักต้องเลื่อนรูปเสริมขึ้น'; end if;
   n := n + 1;
+
+  -- 7) แก้จำนวนที่รับ: ล็อตจ่ายหมดแล้วต้องแก้ได้, ลดต่ำกว่าที่จ่ายต้องถูกปฏิเสธ, syncReq แก้ใบเบิกและเก็บ orig_qty
+  select l.seq, l.qty, l.issued, x.doc_no into s, c0, c1, d from v_lots l join receipts x on x.seq = l.seq
+   where l.issued >= 2 and l.remain <= 0 and l.loan_out = 0 and x.serial_no = '' and x.source = 'ใบเบิก' and x.note !~ 'แยกจากลำดับรับ' limit 1;
+  if s is null then sk := sk + 1; else
+    begin perform rpc_edit_receipt_qty(jsonb_build_object('seq', s, 'qty', c1 - 1, 'by', 't')); raise exception 'TEST FAILED: ลดต่ำกว่าที่จ่ายต้องปฏิเสธ';
+    exception when others then if sqlerrm like 'TEST FAILED%' then raise; end if; end;
+    res := rpc_edit_receipt_qty(jsonb_build_object('seq', s, 'qty', c0 + 1, 'syncReq', true, 'by', 't'));
+    if (res->>'remain')::numeric <> 1 then raise exception 'TEST FAILED: แก้จำนวนรับแล้วคงเหลือต้องเป็น 1 ได้ %', res; end if;
+    if (res->>'reqSynced')::boolean and not exists (select 1 from requisitions where doc_no = d and qty = c0 + 1 and orig_qty is not null) then raise exception 'TEST FAILED: syncReq ต้องแก้ใบเบิกและเก็บ orig_qty'; end if;
+    n := n + 2;
+  end if;
 
   raise exception 'TESTS PASSED % (ข้าม % เพราะไม่มีข้อมูลตัวอย่าง) — rollback แล้ว', n, sk;
 end $$;
