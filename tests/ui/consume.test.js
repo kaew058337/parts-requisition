@@ -8,7 +8,8 @@ const prep = (page) => page.evaluate(() => { try { localStorage.setItem('op-name
 const open = async (page) => { await page.evaluate(() => document.getElementById('cn-btn').click()); await page.waitForTimeout(600); };
 module.exports = [
   ['เมนูคอนซูม: แสดงรายการประจำ+รายการที่จดเพิ่ม และปุ่มส่งนับจำนวนถูก', async (b) => {
-    const { page, ctx, errors } = await openApp(b, mocks); await prep(page); await open(page);
+    const { page, ctx, errors, calls } = await openApp(b, mocks); await prep(page); await open(page);
+    const g = calls.find(x => x.name === 'rpc_get_consume'); t.ok(g && !(g.body && g.body.p), 'rpc_get_consume ไม่มีพารามิเตอร์ ต้องไม่ส่ง p');
     t.eq(await page.locator('#cn-body .cn-it[data-cp]').count(), 2);
     t.ok((await page.innerText('#cn-body')).includes('น้ำยาพิเศษ'));
     t.ok((await page.innerText('#cn-send')).includes('3 รายการ'));
