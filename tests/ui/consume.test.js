@@ -5,7 +5,7 @@ const data = { items: [
   extras: [{ id: 1, part: '', name: 'น้ำยาพิเศษ', unit: 'L', qty: 2, note: 'ช่างขอ' }] };
 const mocks = { rpc_get_consume: data, rpc_save_consume_item: { ok: true }, rpc_save_consume_extra: { ok: true, id: 2 }, rpc_delete_consume_extra: { ok: true } };
 const prep = (page) => page.evaluate(() => { try { localStorage.setItem('op-name', 'ทดสอบ'); } catch (e) {} });
-const open = async (page) => { await page.evaluate(() => document.getElementById('cn-btn').click()); await page.waitForSelector('#cn-body .cn-it', { timeout: 8000 }); await page.waitForTimeout(200); };
+const open = async (page) => { await page.evaluate(() => document.getElementById('cn-btn').click()); await page.waitForSelector('#cn-body .cn-it[data-cp]', { timeout: 8000 }); await page.waitForTimeout(200); };
 module.exports = [
   ['เมนูคอนซูม: แสดงรายการประจำ+รายการที่จดเพิ่ม และปุ่มส่งนับจำนวนถูก', async (b) => {
     const { page, ctx, errors, calls } = await openApp(b, mocks); await prep(page); await open(page);
