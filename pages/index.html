@@ -5623,15 +5623,19 @@ var QR=(function(){
       '<div><label>จำนวนที่จะเบิก'+(x.est==null?' (ระบบประมาณ)':'')+'</label><input class="cn-qty" type="number" inputmode="decimal" min="0" value="'+x.qty+'"></div></div>'+
       '<input class="cn-note" placeholder="หมายเหตุ" value="'+esc(x.note||'')+'" style="margin-top:6px"></div>';
   }
+  function cnFormHtml(){
+    return '<div class="card cn-it"><div class="row2"><div><label>ชื่อพัสดุ</label><input id="cn-xn"></div><div><label>Part number (ถ้ามี)</label><input id="cn-xp" autocapitalize="characters"></div></div>'+
+       '<div class="row2"><div><label>จำนวน</label><input id="cn-xq" type="number" inputmode="decimal" min="0" value="1"></div><div><label>หน่วยนับ</label><input id="cn-xu" value="EA"></div></div>'+
+       '<input id="cn-xt" placeholder="หมายเหตุ (เช่น ช่างต้องการ)" style="margin-top:6px"><button class="btn" type="button" id="cn-xadd" style="margin-top:8px">เพิ่มเข้ารายการ</button></div>';
+  }
   function cnRender(){
     var d=CN.data||{items:[],extras:[]};
-    var h='<div class="meta" style="margin:4px 2px 6px"><b>รายการประจำ</b> ('+d.items.length+')</div>';
+    var h='<button class="btn" type="button" id="cn-addbtn" style="width:100%;margin-bottom:12px">+ เพิ่มรายการเอง</button>';
+    h+='<div id="cn-form" style="display:none">'+cnFormHtml()+'</div>';
+    h+='<div class="meta" style="margin:4px 2px 6px"><b>รายการประจำ</b> ('+d.items.length+')</div>';
     h+=d.items.length ? d.items.map(cnItemHtml).join('') : '<div class="empty">ยังไม่มีพัสดุกลุ่มสารเคมี/คอนซูม (ตั้งกลุ่มที่หน้าต่างแก้ไขล็อตในหน้าคลัง)</div>';
     h+='<div class="meta" style="margin:14px 2px 6px;display:flex;justify-content:space-between;align-items:center"><b>จดเพิ่มเอง (นอกเหนือจากที่มี)</b>'+(d.extras.length?'<button class="btn ghost" type="button" id="cn-clr" style="width:auto;padding:0 12px;height:32px;font-size:13px">ล้างทั้งหมด</button>':'')+'</div>';
     h+=d.extras.map(function(e){ return '<div class="card cn-it" style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b>'+esc(e.name)+'</b> × '+fmtNum(e.qty)+' '+esc(e.unit)+'<div class="meta">'+(e.part?esc(e.part)+' · ':'')+esc(e.note||'')+'</div></div><button class="btn ghost" type="button" data-cdx="'+e.id+'" style="width:auto;padding:0 12px;height:36px" aria-label="ลบ">ลบ</button></div>'; }).join('');
-    h+='<div class="card cn-it"><div class="row2"><div><label>ชื่อพัสดุ</label><input id="cn-xn"></div><div><label>Part number (ถ้ามี)</label><input id="cn-xp" autocapitalize="characters"></div></div>'+
-       '<div class="row2"><div><label>จำนวน</label><input id="cn-xq" type="number" inputmode="decimal" min="0" value="1"></div><div><label>หน่วยนับ</label><input id="cn-xu" value="EA"></div></div>'+
-       '<input id="cn-xt" placeholder="หมายเหตุ (เช่น ช่างต้องการ)" style="margin-top:6px"><button class="btn ghost" type="button" id="cn-xadd" style="margin-top:8px">+ เพิ่มรายการ</button></div>';
     $('cn-body').innerHTML=h; cnCount();
   }
   function cnLines(){
@@ -5663,7 +5667,8 @@ var QR=(function(){
   });
   $('cn-body').addEventListener('input', function(e){ if(e.target.classList.contains('cn-qty')) cnCount(); });
   $('cn-body').addEventListener('click', function(e){
-    var del=e.target.closest('[data-cdx]'), clr=e.target.closest('#cn-clr'), add=e.target.closest('#cn-xadd');
+    var del=e.target.closest('[data-cdx]'), clr=e.target.closest('#cn-clr'), add=e.target.closest('#cn-xadd'), ab=e.target.closest('#cn-addbtn');
+    if(ab){ var f=$('cn-form'), open=f.style.display==='none'; f.style.display=open?'block':'none'; ab.textContent=open?'ปิดฟอร์มเพิ่มรายการ':'+ เพิ่มรายการเอง'; if(open){ $('cn-xn').focus(); } return; }
     if(del){ run('deleteConsumeExtra',[{ id:del.dataset.cdx }]).then(cnLoad).catch(function(er){ toast(er.message,true); }); }
     else if(clr){ if(confirm('ล้างรายการที่จดเพิ่มเองทั้งหมด?')) run('deleteConsumeExtra',[{ all:true }]).then(cnLoad).catch(function(er){ toast(er.message,true); }); }
     else if(add){

@@ -36,6 +36,8 @@ module.exports = [
   }],
   ['จดเพิ่มเอง: เพิ่มรายการส่ง rpc_save_consume_extra', async (b) => {
     const { page, ctx, calls } = await openApp(b, mocks); await prep(page); await open(page);
+    t.eq(await page.locator('#cn-xn').isVisible(), false, 'ฟอร์มต้องซ่อนก่อนกดปุ่ม');
+    await page.evaluate(() => document.getElementById('cn-addbtn').click());
     await page.fill('#cn-xn', 'เทปกาวพิเศษ'); await page.fill('#cn-xq', '5'); await page.fill('#cn-xu', 'ม้วน');
     await page.evaluate(() => document.getElementById('cn-xadd').click()); await page.waitForTimeout(500);
     const c = calls.filter(x => x.name === 'rpc_save_consume_extra'); t.eq(c.length, 1); t.eq(c[0].body.p.name, 'เทปกาวพิเศษ'); t.eq(String(c[0].body.p.qty), '5'); await ctx.close();
