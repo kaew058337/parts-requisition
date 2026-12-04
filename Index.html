@@ -950,7 +950,6 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button class="dr-it dr-in" id="kt-btn" style="--i:2"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a3 3 0 013-3h0a3 3 0 013 3v2M3 13h18"/></svg>FLY AWAY KIT</button>
   <button class="dr-it dr-in" id="tp-btn" style="--i:2"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>พิมพ์ป้ายหลายใบ</button>
   <button class="dr-it dr-in" id="cnt-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ตรวจนับพัสดุ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
-  <button class="dr-it dr-in" id="chem-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 002.6 4.5h8.8A3 3 0 0019 17l-5-9V3"/><path d="M7.5 14h9"/></svg>สารเคมี · สแกนจ่ายเร็ว</button>
   <button class="dr-it dr-in" id="cn-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15v6M14 18h6"/></svg>คอนซูม · รายการเบิกตามรอบ</button>
   <div class="dr-sec dr-in" style="--i:4">ข้อมูล</div>
   <button class="dr-it dr-in" id="his-btn" style="--i:5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
@@ -1040,6 +1039,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
         <button class="btn ghost sm" id="k-open" title="รับพัสดุเข้าคลังก่อนมีใบเบิก หรือเพิ่มยอดยกมา" style="margin:0;flex:none;width:auto;min-height:0;padding:5px 11px;font-size:13px;border-radius:12px">+ เพิ่มเข้าคลัง</button>
       </div>
 
+      <button class="btn" id="k-chscan" type="button" style="display:none;width:100%;margin:0 0 10px">สแกนป้ายเพื่อจ่าย (กล้อง)</button>
       <div id="tg-bar" class="tgbar" hidden><div id="tg-txt"></div><button id="tg-go" class="tgb pri"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>พิมพ์</button><button id="tg-clr" class="tgb">ล้าง</button></div>
       <div id="k-list"><div class="skl" aria-busy="true" aria-label="กำลังโหลด"><div class="skc"><i class="w1"></i><i class="w2"></i><i class="w3"></i><span><b></b><b></b><b></b></span></div><div class="skc"><i class="w1"></i><i class="w2"></i><i class="w3"></i><span><b></b><b></b><b></b></span></div><div class="skc"><i class="w1"></i><i class="w2"></i><i class="w3"></i><span><b></b><b></b><b></b></span></div></div></div>
     </div>
@@ -1119,6 +1119,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button data-v="req"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>เบิก</button>
   <button data-v="rcv"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>รับ</button>
   <button data-v="stk" class="on"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>คลัง<span class="dot" id="nav-dot"></span></button>
+  <button data-v="chm"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5l-5 9a3 3 0 002.6 4.5h8.8A3 3 0 0019 17l-5-9V3"/></svg>สารเคมี</button>
   <button data-v="iss"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>
   <button data-v="ret"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>ส่งคืน</button>
   <button data-v="his"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ</button>
@@ -1743,15 +1744,6 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <button class="btn" id="cn-send" type="button" style="margin-top:12px">ส่งไปหน้าเบิก</button>
   </div>
 </div>
-<div class="sheet-bg" id="chem-bg">
-  <div class="sheet">
-    <div class="hd"><b>สารเคมี</b><button class="x" id="chem-x" aria-label="ปิด">×</button></div>
-    <button class="btn" id="chem-scan" type="button" style="width:100%;margin-bottom:10px">สแกนป้ายเพื่อจ่าย (กล้อง)</button>
-    <div class="meta" style="margin:0 2px 8px">สแกน QR บนป้าย ทอ.๑๔๑ ก. → ใส่จำนวน → กดจ่าย ตัดสต็อกทันที (ใช้ได้เฉพาะพัสดุกลุ่มสารเคมี)</div>
-    <input class="search" id="chem-search" type="search" placeholder="ค้นหา ชื่อ / Part / LOCATION">
-    <div id="chem-list"><div class="empty"><span class="spin"></span></div></div>
-  </div>
-</div>
 <div class="sheet-bg" id="cq-bg">
   <div class="sheet">
     <div class="hd"><b>จ่ายสารเคมี</b><button class="x" id="cq-x" aria-label="ปิด">×</button></div>
@@ -2220,18 +2212,31 @@ function snWatch(id, getSeq){
   })();
 
   /* ---------- nav ---------- */
-  var titles = { req:'เบิกพัสดุ', rcv:'รับพัสดุ', iss:'จ่ายพัสดุ', stk:'คลังพัสดุ', ret:'ส่งคืนพัสดุ', his:'ประวัติ' };
+  var titles = { req:'เบิกพัสดุ', rcv:'รับพัสดุ', iss:'จ่ายพัสดุ', stk:'คลังพัสดุ', chm:'สารเคมี', ret:'ส่งคืนพัสดุ', his:'ประวัติ' };
   var scrollMem = {};
+  function setChem(on){
+    if(!!state.chem===on) return;
+    state.chem=on;
+    $('k-grp').style.display = on ? 'none' : '';
+    $('k-chscan').style.display = on ? 'block' : 'none';
+    $('k-seg').style.display = on ? 'none' : '';
+    $('k-grp').value = on ? 'สารเคมี' : '';
+    state.stkMode='stock'; $('k-stockpane').style.display='block'; $('k-loanpane').style.display='none';
+    document.querySelectorAll('#k-seg button').forEach(function(b){ b.classList.toggle('on', b.dataset.m==='stock'); });
+    K_SHOWN.n=40;
+  }
   function show(v){
-    if(state.view) scrollMem[state.view] = window.pageYOffset;
+    var nv=v; if(v==='chm') v='stk';
+    if(state.view) scrollMem[state.view+(state.chem?'c':'')] = window.pageYOffset;
+    setChem(nv==='chm');
     if(v!=='his') state.lastMain = v;
     state.view = v; document.body.dataset.view = v;
     $('back-btn').classList.toggle('on', v==='his');
     $('his-btn').classList.toggle('on', v==='his');
     ['req','rcv','iss','stk','ret','his'].forEach(function(k){ $('v-'+k).classList.toggle('on', k===v); });
-    document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); });
-    $('title').textContent = titles[v];
-    window.scrollTo(0, scrollMem[v]||0);
+    document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===nv); });
+    $('title').textContent = titles[nv];
+    window.scrollTo(0, scrollMem[v+(state.chem?'c':'')]||0);
     if(v==='req') loadTciInbox();
     if(v==='rcv') loadRcv();
     if(v==='iss') loadIssue();
@@ -3921,7 +3926,7 @@ function snWatch(id, getSeq){
         if(l.location) bits.push(esc(l.location));
         if(l.kit) bits.push('<b>'+esc(l.kit)+'</b>');
         if(expTxt(l)) bits.push('หมดอายุ '+esc(expTxt(l)));
-        return '<div class="meta lot" style="padding:7px 64px 7px 0;border-top:1px solid var(--line)">'+bits.join(' · ')+'<br>'+(l.docNo==='ยอดยกมา'||l.docNo==='คืนเข้าคลัง'||l.docNo==='รับก่อนเบิก'||l.docNo==='ย้ายจากชุด'?esc(l.docNo)+(l.note?' ('+esc(l.note)+')':''):'เลขเบิก '+esc(l.docNo))+' · รับ '+esc(l.received)+'<div class="lot-acts" hidden>'+(l.free?'<button class="btn sm bt bt-i" data-is="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>':(l.issRow?'<button class="btn sm bt bt-i" data-ix="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>':''))+'<button class="btn sm bt bt-l" data-bl="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>ยืม</button><button class="btn sm bt bt-e" data-ed="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/></svg>แก้ไข</button></div><label class="lot-sel"><input type="checkbox" data-tgc="'+l.seq+'"'+(TG.sel[l.seq]?' checked':'')+'>เลือก</label><svg class="lot-ch" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'+(l.linkNote?'<div style="color:var(--bad);margin-top:4px">⚠ '+esc(l.linkNote)+'</div>':'')+'</div>';
+        return '<div class="meta lot" style="padding:7px 64px 7px 0;border-top:1px solid var(--line)">'+bits.join(' · ')+'<br>'+(l.docNo==='ยอดยกมา'||l.docNo==='คืนเข้าคลัง'||l.docNo==='รับก่อนเบิก'||l.docNo==='ย้ายจากชุด'?esc(l.docNo)+(l.note?' ('+esc(l.note)+')':''):'เลขเบิก '+esc(l.docNo))+' · รับ '+esc(l.received)+'<div class="lot-acts" hidden>'+((l.free||state.chem)?'<button class="btn sm bt bt-i" data-is="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>':(l.issRow?'<button class="btn sm bt bt-i" data-ix="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>':''))+'<button class="btn sm bt bt-l" data-bl="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>ยืม</button><button class="btn sm bt bt-e" data-ed="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/></svg>แก้ไข</button></div><label class="lot-sel"><input type="checkbox" data-tgc="'+l.seq+'"'+(TG.sel[l.seq]?' checked':'')+'>เลือก</label><svg class="lot-ch" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'+(l.linkNote?'<div style="color:var(--bad);margin-top:4px">⚠ '+esc(l.linkNote)+'</div>':'')+'</div>';
       }).join('');
       return '<div class="card lift'+tyCls(g.lots[0]&&g.lots[0].type, g.lots.some(function(l){return l.kit;}))+'" style="padding:14px 16px">'+
         '<div style="display:flex;gap:12px;align-items:flex-start">'+(g.part?'<div style="flex:none">'+ppThumb(g.part,'pp-m')+'</div>':'')+
@@ -3937,7 +3942,7 @@ function snWatch(id, getSeq){
         return dtTable('stk',kcols,rs.map(function(o){
           var g=o.g,l=o.l, fromDoc=!(l.docNo==='ยอดยกมา'||l.docNo==='คืนเข้าคลัง'||l.docNo==='รับก่อนเบิก'||l.docNo==='ย้ายจากชุด');
           var note=[]; if(l.kit) note.push('<b>'+esc(l.kit)+'</b>'); if(l.grp) note.push('<b>'+esc(l.grp)+'</b>'); if(expTxt(l)) note.push('หมดอายุ '+esc(expTxt(l)));
-          var act=(l.free?'<button type="button" class="dt-b pri" data-is="'+l.seq+'">จ่าย</button>':(l.issRow?'<button type="button" class="dt-b pri" data-ix="'+l.seq+'">จ่าย</button>':''))+
+          var act=((l.free||state.chem)?'<button type="button" class="dt-b pri" data-is="'+l.seq+'">จ่าย</button>':(l.issRow?'<button type="button" class="dt-b pri" data-ix="'+l.seq+'">จ่าย</button>':''))+
             '<button type="button" class="dt-b" data-bl="'+l.seq+'">ยืม</button><button type="button" class="dt-b" data-ed="'+l.seq+'">แก้ไข</button>'+
             '<button type="button" class="dt-b" data-tg="'+l.seq+'" title="พิมพ์ป้ายกำกับพัสดุ" aria-label="พิมพ์ป้ายกำกับพัสดุ"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></button>';
           return {attr:'', td:[
@@ -4237,6 +4242,12 @@ var QR=(function(){
   });
 
   /* ---------- จ่ายจากคลัง (ยอดยกมา / ของที่คืนเข้าคลัง) ---------- */
+  $('k-list').addEventListener('click', function(e){
+    if(!state.chem) return;
+    var b=e.target.closest('button[data-is],button[data-ix]'); if(!b) return;
+    e.stopImmediatePropagation();
+    var l=chmLotOf(Number(b.dataset.is||b.dataset.ix)); if(l) cqOpen(l);
+  }, true);
   $('k-list').addEventListener('click', function(e){
     var b=e.target.closest('button[data-is]'); if(!b) return;
     var l=state.lotMap && state.lotMap[Number(b.dataset.is)]; if(!l) return;
@@ -5689,33 +5700,12 @@ var QR=(function(){
     var out=null; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.seq===seq) out=Object.assign({part:g.part,name:g.name,unit:g.unit},l); }); });
     return out;
   }
-  function chmLots(){
-    var a=[]; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(l){ if(l.grp==='สารเคมี') a.push(Object.assign({part:g.part,name:g.name,unit:g.unit},l)); }); });
-    a.sort(function(x,y){ var ex=x.expireIso||'9999', ey=y.expireIso||'9999'; return ex<ey?-1:ex>ey?1:(x.name||'').localeCompare(y.name||''); });
-    return a;
-  }
   function chmExp(l){
     if(!l.expireIso) return '<span>หมดอายุ '+EXP_OC+'</span>';
     var d=Math.round((new Date(l.expireIso+'T00:00:00')-new Date((state.today||new Date().toISOString().slice(0,10))+'T00:00:00'))/864e5);
     var cls = d<0?'color:var(--bad);font-weight:700':(d<=90?'color:#b45309;font-weight:700':'');
     return '<span style="'+cls+'">หมดอายุ '+esc(l.expire)+(d<0?' (หมดอายุแล้ว)':d<=90?' (อีก '+d+' วัน)':'')+'</span>';
   }
-  function chmRender(){
-    var q=($('chem-search').value||'').trim().toLowerCase();
-    var rows=chmLots().filter(function(l){ return !q || [l.name,l.part,l.location,l.serial].join(' ').toLowerCase().indexOf(q)>=0; });
-    $('chem-list').innerHTML = rows.length ? rows.map(function(l){
-      return '<div class="card lift" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>'+esc(l.name)+'</b><br>'+
-        '<span class="meta">'+esc(l.part)+(l.location?' · '+esc(l.location):'')+' · คงเหลือ <b>'+fmtNum(l.qty)+' '+esc(l.unit||'')+'</b></span>'+(chmExp(l)?'<br><span class="meta">'+chmExp(l)+'</span>':'')+'</div>'+
-        '<button class="btn" type="button" data-cq="'+l.seq+'" style="width:auto;padding:0 18px">จ่าย</button></div>';
-    }).join('') : '<div class="empty">'+(state.stk?'ไม่มีสารเคมีในคลัง (ตั้งกลุ่มพัสดุเป็น "สารเคมี" ที่หน้าต่างแก้ไขล็อต)':'กำลังโหลด…')+'</div>';
-  }
-  function chmLoad(){ return run('getStock').then(function(r){ state.stk=r; chmRender(); return r; }).catch(function(e){ $('chem-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; }); }
-  function chmOpen(){ if(typeof closeDrawer==='function') closeDrawer(); $('chem-bg').classList.add('on'); $('chem-bg').firstElementChild.scrollTop=0; chmRender(); chmLoad(); }
-  $('chem-btn').addEventListener('click', chmOpen);
-  $('chem-x').addEventListener('click', function(){ $('chem-bg').classList.remove('on'); });
-  $('chem-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
-  $('chem-search').addEventListener('input', chmRender);
-  $('chem-list').addEventListener('click', function(e){ var b=e.target.closest('[data-cq]'); if(!b) return; var l=chmLotOf(Number(b.dataset.cq)); if(l) cqOpen(l); });
 
   /* จ่ายเร็ว */
   function cqOpen(l){
@@ -5732,7 +5722,7 @@ var QR=(function(){
   $('cq-m').addEventListener('click', function(){ cqStep(-1); });
   $('cq-p').addEventListener('click', function(){ cqStep(1); });
   $('cq-full').addEventListener('click', function(){
-    var l=CHM.q; if(!l) return; var seq=l.seq; cqClose(); csStop(); $('chem-bg').classList.remove('on');
+    var l=CHM.q; if(!l) return; var seq=l.seq; cqClose(); csStop();
     show('stk'); renderStock();
     var hit=null; (state.stk||[]).forEach(function(g){ g.lots.forEach(function(x){ if(x.seq===seq) hit=x; }); });
     if(hit && state.lotMap && state.lotMap[seq]) scShow(state.lotMap[seq],hit);
@@ -5749,7 +5739,7 @@ var QR=(function(){
       try{ localStorage.setItem('cm-tech',tech); }catch(e){}
       toast('จ่ายแล้ว: '+l.name+' × '+fmtNum(q)+' · เหลือ '+fmtNum(l.qty-q));
       cqClose();
-      return run('getStock').then(function(r){ state.stk=r; chmRender(); });
+      return run('getStock').then(function(r){ state.stk=r; renderStock(); });
     }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
   });
 
@@ -5798,10 +5788,10 @@ var QR=(function(){
     var det=null; try{ if('BarcodeDetector' in window) det=new BarcodeDetector({formats:['qr_code']}); }catch(e){ det=null; }
     Promise.all([ det?Promise.resolve():csLib(), navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false}) ]).then(function(r){
       CHM.stream=r[1]; var v=$('cs-v'); v.srcObject=CHM.stream; return v.play();
-    }).then(function(){ CHM.scan=true; csMsg('เล็งกล้องที่ QR บนป้ายสารเคมี'); csLoop(det); return run('getStock').then(function(r){ state.stk=r; chmRender(); }); })
+    }).then(function(){ CHM.scan=true; csMsg('เล็งกล้องที่ QR บนป้ายสารเคมี'); csLoop(det); return run('getStock').then(function(r){ state.stk=r; renderStock(); }); })
       .catch(function(e){ csStop(); toast((e&&e.name==='NotAllowedError')?'ไม่ได้รับอนุญาตใช้กล้อง — เปิดสิทธิ์กล้องให้เบราว์เซอร์':(e&&e.message)||'เปิดกล้องไม่สำเร็จ',true); });
   }
-  $('chem-scan').addEventListener('click', csStart);
+  $('k-chscan').addEventListener('click', csStart);
   $('cs-x').addEventListener('click', csStop);
   if(/[?&]l=\d+/.test(location.search)) setTimeout(scanLot,1600);
   /* เปิดอัตโนมัติ: ?pc=1 หรือ เปิดแอปที่ติดตั้งบนคอมและติ๊กไว้ */
