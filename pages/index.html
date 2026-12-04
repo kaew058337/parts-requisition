@@ -403,6 +403,20 @@
     .btn.danger:hover{box-shadow:0 16px 34px rgba(220,60,72,.42),inset 0 1px 0 rgba(255,255,255,.8)}
   }
   @media (prefers-reduced-motion:reduce){.btn,.btn::before,.btn:hover,.btn:hover::before{animation:none!important}}
+
+  /* เอฟเฟกต์: เตือนวันหมดอายุ + คลื่นกดปุ่ม */
+  @keyframes expPulse{50%{box-shadow:inset 0 0 0 1.5px var(--bad),0 0 18px rgba(220,38,38,.55)}}
+  .card.exp-bad{box-shadow:inset 0 0 0 1.5px var(--bad),0 0 10px rgba(220,38,38,.3);animation:expPulse 2.6s ease-in-out infinite}
+  .card.exp-soon{box-shadow:inset 0 0 0 1.5px #d97706,0 0 10px rgba(217,119,6,.25)}
+  tr.exp-bad td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+  tr.exp-soon td:first-child{box-shadow:inset 4px 0 0 #d97706}
+  tr.exp-bad td{background-image:linear-gradient(rgba(220,38,38,.07),rgba(220,38,38,.07))}
+  tr.exp-soon td{background-image:linear-gradient(rgba(217,119,6,.07),rgba(217,119,6,.07))}
+  .rip-host{position:relative;overflow:hidden}
+  .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);pointer-events:none;animation:ripOut .55s ease-out forwards}
+  .dt-b .rip,.pbtn .rip{background:rgba(30,80,160,.25)}
+  @keyframes ripOut{to{transform:scale(1);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.card.exp-bad{animation:none}.rip{display:none}}
 </style>
 <style id="lux">
 /* ===== ธีมทองแชมเปญ ===== */
@@ -3881,6 +3895,33 @@ function snWatch(id, getSeq){
     K_SHOWN.obs.observe(m);
   }
   document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#k-more-b')){ kLoadMore(); kWatch(); } });
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  function setNumText(el,text){
+    var prev=el.dataset.nt; el.dataset.nt=text;
+    if(el._nt){ cancelAnimationFrame(el._nt); el._nt=0; }
+    if(RM || !text || prev===text || !window.requestAnimationFrame){ el.textContent=text; return; }
+    var parts=text.split(/(\d[\d,]*)/), t0=0, D=550;
+    function f(ts){
+      if(!t0) t0=ts; var k=Math.min(1,(ts-t0)/D), e=1-Math.pow(1-k,3);
+      el.textContent = parts.map(function(x,i){ return i%2 ? fmtNum(Math.round(parseInt(x.replace(/,/g,''),10)*e)) : x; }).join('');
+      if(k<1) el._nt=requestAnimationFrame(f); else { el._nt=0; el.textContent=text; }
+    }
+    el._nt=requestAnimationFrame(f);
+  }
+  function expState(l){
+    if(!l || !l.expireIso) return '';
+    var d=Math.round((new Date(l.expireIso+'T00:00:00')-new Date((state.today||new Date().toISOString().slice(0,10))+'T00:00:00'))/864e5);
+    return d<0 ? 'exp-bad' : (d<=90 ? 'exp-soon' : '');
+  }
+  function expWorst(lots){ var w=''; lots.forEach(function(l){ var x=expState(l); if(x==='exp-bad') w=x; else if(x && !w) w=x; }); return w; }
+  document.addEventListener('pointerdown', function(e){
+    if(RM) return;
+    var b=e.target.closest && e.target.closest('.btn:not([disabled]),.dt-b'); if(!b) return;
+    b.classList.add('rip-host');
+    var r=b.getBoundingClientRect(), d=Math.max(r.width,r.height)*2, x=document.createElement('span');
+    x.className='rip'; x.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';
+    b.appendChild(x); setTimeout(function(){ if(x.parentNode) x.parentNode.removeChild(x); },650);
+  }, {passive:true});
   function renderStock(){
     if(!state.stk){ $('k-list').innerHTML=skel(); return; }
     var q=$('k-search').value.trim().toLowerCase();
@@ -3909,7 +3950,7 @@ function snWatch(id, getSeq){
       state.lotMap[l.seq] = { expireIso:l.expireIso||'', expire:l.expire||'', seq:l.seq, part:g.part, name:g.name, unit:g.unit, serial:l.serial, qty:l.qty, type:l.type, location:l.location, recv:l.recv||'', kit:l.kit||'', source:l.docNo, issRow:l.issRow, issSeq:l.issSeq, machine:l.machine, grp:l.grp||'' };
     }); });
     var total=0, lots=0; rows.forEach(function(g){ total+=g.qty; lots+=g.lots.length; });
-    $('k-sum').textContent = rows.length ? rows.length+' Part number · '+lots+' ล็อต · รวม '+fmtNum(total)+' หน่วย' : '';
+    setNumText($('k-sum'), rows.length ? rows.length+' Part number · '+lots+' ล็อต · รวม '+fmtNum(total)+' หน่วย' : '');
     if(!rows.length && !similar.length && q && (state.stk||[]).length){
       var qq=$('k-search').value.trim();
       $('k-list').innerHTML=skel();
@@ -3935,7 +3976,7 @@ function snWatch(id, getSeq){
         if(expTxt(l)) bits.push('หมดอายุ '+esc(expTxt(l)));
         return '<div class="meta lot" style="padding:7px 64px 7px 0;border-top:1px solid var(--line)">'+bits.join(' · ')+'<br>'+(l.docNo==='ยอดยกมา'||l.docNo==='คืนเข้าคลัง'||l.docNo==='รับก่อนเบิก'||l.docNo==='ย้ายจากชุด'?esc(l.docNo)+(l.note?' ('+esc(l.note)+')':''):'เลขเบิก '+esc(l.docNo))+' · รับ '+esc(l.received)+'<div class="lot-acts" hidden>'+((l.free||state.chem)?'<button class="btn sm bt bt-i" data-is="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>':(l.issRow?'<button class="btn sm bt bt-i" data-ix="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 7l5-5 5 5"/><path d="M4 20h16"/></svg>จ่าย</button>':''))+'<button class="btn sm bt bt-l" data-bl="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>ยืม</button><button class="btn sm bt bt-e" data-ed="'+l.seq+'"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/></svg>แก้ไข</button></div><label class="lot-sel"><input type="checkbox" data-tgc="'+l.seq+'"'+(TG.sel[l.seq]?' checked':'')+'>เลือก</label><svg class="lot-ch" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'+(l.linkNote?'<div style="color:var(--bad);margin-top:4px">⚠ '+esc(l.linkNote)+'</div>':'')+'</div>';
       }).join('');
-      return '<div class="card lift'+tyCls(g.lots[0]&&g.lots[0].type, g.lots.some(function(l){return l.kit;}))+'" style="padding:14px 16px">'+
+      return '<div class="card lift'+tyCls(g.lots[0]&&g.lots[0].type, g.lots.some(function(l){return l.kit;}))+(expWorst(g.lots)?' '+expWorst(g.lots):'')+'" style="padding:14px 16px">'+
         '<div style="display:flex;gap:12px;align-items:flex-start">'+(g.part?'<div style="flex:none">'+ppThumb(g.part,'pp-m')+'</div>':'')+
         '<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>'+esc(g.part||'-')+'</b><span class="chip ok">'+fmtNum(g.qty)+' '+esc(g.unit)+'</span></div>'+
         '<div style="margin:4px 0 6px">'+esc(g.name)+'</div></div></div>'+lots+'</div>';
@@ -3952,7 +3993,7 @@ function snWatch(id, getSeq){
           var act=((l.free||state.chem)?'<button type="button" class="dt-b pri" data-is="'+l.seq+'">จ่าย</button>':(l.issRow?'<button type="button" class="dt-b pri" data-ix="'+l.seq+'">จ่าย</button>':''))+
             '<button type="button" class="dt-b" data-bl="'+l.seq+'">ยืม</button><button type="button" class="dt-b" data-ed="'+l.seq+'">แก้ไข</button>'+
             '<button type="button" class="dt-b" data-tg="'+l.seq+'" title="พิมพ์ป้ายกำกับพัสดุ" aria-label="พิมพ์ป้ายกำกับพัสดุ"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></button>';
-          return {attr:'', td:[
+          return {attr:(expState(l)?'class="'+expState(l)+'"':''), td:[
             '<input type="checkbox" data-tgc="'+l.seq+'" aria-label="เลือกพิมพ์ป้าย"'+(TG.sel[l.seq]?' checked':'')+'>',
             ppThumb(g.part),
             '<span class="b">'+esc(g.part||'-')+'</span>',
