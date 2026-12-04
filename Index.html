@@ -2235,7 +2235,7 @@ function snWatch(id, getSeq){
     if(v==='req') loadTciInbox();
     if(v==='rcv') loadRcv();
     if(v==='iss') loadIssue();
-    if(v==='stk'){ if(state.stkMode==='loan') loadLoans(); else loadStock(); }
+    if(v==='stk'){ K_SHOWN.n=40; if(state.stkMode==='loan') loadLoans(); else loadStock(); }
     if(v==='ret' && state.retMode==='stock') loadReturnable();
     if(v==='his') loadHistory();
   }
@@ -3822,7 +3822,7 @@ function snWatch(id, getSeq){
     run('getStock').then(function(rows){ state.stk=rows; renderStock(); loadAwaiting(); if(sync===true) loadRecon(); })
       .catch(function(e){ $('k-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
   }
-  $('k-grp').addEventListener('change', renderStock);
+  $('k-grp').addEventListener('change', function(){ K_SHOWN.n=40; renderStock(); });
   var TG={sel:{}};
   function kNoneHtml(v){ return emp('search','ไม่พบ “'+esc(v)+'” ในคลัง','ตรวจตัวสะกด หรือลองค้นด้วย Serial / LOCATION','<button class="btn" id="k-line" style="margin-top:14px;max-width:320px">ส่งหมายเลขนี้ทางไลน์</button><div class="meta" style="margin-top:8px">จะเปิดไลน์ให้เลือกแชตหรือกลุ่มที่จะส่ง (บนคอมพิวเตอร์จะคัดลอกข้อความไว้ให้วางด้วย)</div>'); }
   /* ค้นในคลังไม่พบ แต่ระบบรู้จัก (เคยเบิก/รับ/จ่าย) -> แจ้งว่า "มีในระบบ แต่ไม่มีของคงคลัง" */
@@ -3852,6 +3852,23 @@ function snWatch(id, getSeq){
       if(hit) best=Math.max(best, .45+.5*hit/toks.length*(toks.length>1?1:.9)); }
     return best;
   }
+  var K_SHOWN={n:40, cards:[], at:0, tail:'', obs:null};
+  function kMoreHtml(left){ return '<div id="k-more" style="text-align:center;padding:16px"><button type="button" class="btn ghost" id="k-more-b" style="width:auto;padding:0 18px">แสดงเพิ่ม (เหลือ '+left+' รายการ)</button></div>'; }
+  function kLoadMore(){
+    var m=$('k-more'); if(!m) return;
+    var from=K_SHOWN.at, to=Math.min(K_SHOWN.cards.length, from+40);
+    var html=K_SHOWN.cards.slice(from,to).join(''); K_SHOWN.at=to; K_SHOWN.n=to;
+    m.insertAdjacentHTML('beforebegin', html);
+    if(to<K_SHOWN.cards.length){ $('k-more-b').textContent='แสดงเพิ่ม (เหลือ '+(K_SHOWN.cards.length-to)+' รายการ)'; }
+    else { if(K_SHOWN.obs) K_SHOWN.obs.disconnect(); m.insertAdjacentHTML('beforebegin', K_SHOWN.tail); m.remove(); }
+  }
+  function kWatch(){
+    if(K_SHOWN.obs){ K_SHOWN.obs.disconnect(); K_SHOWN.obs=null; }
+    var m=$('k-more'); if(!m || !window.IntersectionObserver) return;
+    K_SHOWN.obs=new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })) kLoadMore(), kWatch(); },{rootMargin:'800px 0px'});
+    K_SHOWN.obs.observe(m);
+  }
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#k-more-b')){ kLoadMore(); kWatch(); } });
   function renderStock(){
     if(!state.stk){ $('k-list').innerHTML=skel(); return; }
     var q=$('k-search').value.trim().toLowerCase();
@@ -3937,7 +3954,12 @@ function snWatch(id, getSeq){
       $('k-list').innerHTML = kTable(rows) + (similar.length ? '<div class="dt-cap" style="margin-top:14px">'+(rows.length?'พัสดุที่ชื่อ/Part ใกล้เคียง':'ไม่พบตรงตัว · พัสดุที่ชื่อ/Part ใกล้เคียง')+'</div>'+kTable(similar) : '');
       return;
     }
-    $('k-list').innerHTML = rows.map(kCard).join('') + (similar.length ? '<div class="sec" style="margin-top:14px">'+(rows.length?'พัสดุที่ชื่อ/Part ใกล้เคียง':'ไม่พบตรงตัว · พัสดุที่ชื่อ/Part ใกล้เคียง')+'</div>'+similar.map(kCard).join('') : '');
+    /* มือถือ: ทยอยวาดการ์ดทีละ 40 (คลังมี 1,000+ Part; วาดทั้งหมดพร้อมกันทำให้ iPhone/Chrome การ์ดว่างและหน้าค้าง) */
+    var cards=rows.map(kCard), n=Math.min(cards.length, K_SHOWN.n);
+    var tail=(similar.length ? '<div class="sec" style="margin-top:14px">'+(rows.length?'พัสดุที่ชื่อ/Part ใกล้เคียง':'ไม่พบตรงตัว · พัสดุที่ชื่อ/Part ใกล้เคียง')+'</div>'+similar.map(kCard).join('') : '');
+    K_SHOWN.cards=cards; K_SHOWN.at=n;
+    $('k-list').innerHTML = cards.slice(0,n).join('') + (n<cards.length ? kMoreHtml(cards.length-n) : tail);
+    K_SHOWN.tail=tail; kWatch();
   }
 
   /* ---------- แตะการ์ดล็อตในคลัง -> เลือก จ่าย / ยืม / แก้ไข ---------- */
@@ -4103,7 +4125,7 @@ var QR=(function(){
   });
   $('tg-go').addEventListener('click', function(){ printTags(Object.keys(TG.sel).map(Number)); });
   $('tg-clr').addEventListener('click', function(){ TG.sel={}; tgBar(); renderStock(); });
-  var ksT; $('k-search').addEventListener('input', function(){ clearTimeout(ksT); ksT=setTimeout(renderStock,200); });
+  var ksT; $('k-search').addEventListener('input', function(){ clearTimeout(ksT); ksT=setTimeout(function(){ K_SHOWN.n=40; renderStock(); },200); });
   function copyFallback(t){ try{ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }catch(e){} }
   $('k-list').addEventListener('click', function(e){
     if(!e.target.closest('#k-line')) return;
