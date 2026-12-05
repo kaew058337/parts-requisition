@@ -4345,7 +4345,7 @@ var QR=(function(){
     $('fi-info').innerHTML='<b>'+esc(l.name)+'</b><br><span class="meta">'+esc(l.part)+(l.serial?' · S/N '+esc(l.serial):'')+(l.type?' · '+esc(l.type):'')+' · ในคลัง '+fmtNum(l.qty)+' '+esc(l.unit)+(l.location?' · '+esc(l.location):'')+' · '+esc(l.source)+'<br>ระบบจะรับเข้าใบเบิกที่เลือกแล้วจ่ายต่อให้ทันที</span>';
     $('fi-doc').innerHTML='<option value="">กำลังโหลดใบเบิก…</option>'; $('fi-warn').textContent='';
     $('fi-pay').value=state.today; $('fi-tail').value=''; $('fi-tech').value=''; $('fi-remark').value='';
-    $('fi-qty').value = l.serial ? 1 : l.qty;
+    $('fi-qty').value = Math.min(1, l.qty);
     $('fi-bg').classList.add('on');
     $('fi-bg').querySelector('.sheet').scrollTop=0;
     run('getPendingReceive').then(function(rows){
@@ -4363,9 +4363,9 @@ var QR=(function(){
   }
   function fiPick(){
     var l=state.fl, r=state.flReq[Number($('fi-doc').value)]; if(!l) return;
-    if(!r){ $('fi-qty').value = l.serial ? 1 : l.qty; return; }
+    if(!r){ $('fi-qty').value = Math.min(1, l.qty); return; }
     $('fi-tail').value = r.machine||'';
-    $('fi-qty').value = l.serial ? 1 : Math.min(l.qty, r.remain);
+    $('fi-qty').value = Math.min(1, l.qty, r.remain);
   }
   $('fi-doc').addEventListener('change', fiPick);
   $('fi-x').addEventListener('click', function(){ $('fi-bg').classList.remove('on'); });
