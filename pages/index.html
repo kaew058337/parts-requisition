@@ -27,16 +27,22 @@
 </script>
 <title>ระบบเบิก-จ่าย-ส่งคืน</title>
 <script>
-/* โหมดตรวจหาสาเหตุหัวแอปมัว: เติม ?dbg=A (หรือ B, C, D, E) ท้ายลิงก์ แล้วเปิดดูทีละแบบ */
+/* โหมดตรวจหาสาเหตุหัวแอปมัว: เปิด/ปิดจากท้ายเมนู 3 ขีด (หรือใส่ ?dbg=AB ท้ายลิงก์) ; จำค่าไว้ในเครื่อง */
 (function(){
-  var m=/[?&]dbg=([A-Z]+)/.exec(location.search); if(!m) return; var c=m[1], css='';
-  if(c.indexOf('A')>=0) css+='.amb{display:none!important}body{background:#071B35}';
-  if(c.indexOf('B')>=0) css+='header{position:relative!important;transition:none!important}';
-  if(c.indexOf('C')>=0) css+='main{box-shadow:none!important;transition:none!important;background-image:none!important}';
-  if(c.indexOf('D')>=0) css+='*,*::before,*::after{animation:none!important;transition:none!important}';
-  if(c.indexOf('E')>=0) css+='html,body{overscroll-behavior:auto!important}header{z-index:99!important}';
-  if(c.indexOf('F')>=0) css+='header .logo{display:none!important}header h1{font-family:system-ui,sans-serif!important}';
-  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+  var RULES={A:'.amb{display:none!important}body{background:#071B35}',
+    B:'header{position:relative!important;transition:none!important}',
+    C:'main{box-shadow:none!important;transition:none!important;background-image:none!important}',
+    D:'*,*::before,*::after{animation:none!important;transition:none!important}',
+    E:'html,body{overscroll-behavior:auto!important}header{z-index:99!important}',
+    F:'header .logo{display:none!important}header h1{font-family:system-ui,sans-serif!important}',
+    G:'header{background:#071B35!important}header *{will-change:auto!important}main{z-index:auto!important}',
+    H:'header{transform:translateZ(0)!important;-webkit-transform:translateZ(0)!important}'};
+  var st=document.createElement('style');
+  window.dbgGet=function(){ var m=/[?&]dbg=([A-Z]+)/.exec(location.search), v=''; try{ v=localStorage.getItem('dbg')||''; }catch(e){} return m?m[1]:v; };
+  window.dbgSet=function(v){ try{ localStorage.setItem('dbg',v); }catch(e){} window.dbgApply(v); };
+  window.dbgApply=function(v){ var c=''; for(var k in RULES) if((v||'').indexOf(k)>=0) c+=RULES[k]; st.textContent=c; };
+  window.dbgRules=RULES;
+  document.head.appendChild(st); window.dbgApply(window.dbgGet());
 })();
 </script>
 
@@ -1006,6 +1012,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button class="dr-it dr-in" id="who-btn" style="--i:9"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span id="who-lb">ตั้งชื่อผู้ใช้</span></button>
   <button class="dr-it dr-in" id="theme-btn" style="--i:10"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><span id="theme-lb">ธีม: อัตโนมัติ</span></button>
   <button class="dr-it dr-in" id="refresh" style="--i:10"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>รีเฟรช</button>
+  <div id="dbg-box" style="margin-top:14px;color:#fff;font-size:12px;opacity:.85"><div style="margin-bottom:6px">ทดสอบหัวแอปมัว (กดเปิด/ปิด แล้วดูหัวแอปทันที)</div><div id="dbg-chips" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
   <div id="ver-lb" class="meta" style="text-align:center;opacity:.55;margin-top:6px;color:#fff"></div>
 </aside>
 
@@ -2315,6 +2322,12 @@ function snWatch(id, getSeq){
     window.applyTheme(n); themeLbl(); toast(THLB[n]);
   });
   themeLbl();
+  (function(){
+    var box=$('dbg-chips'); if(!box) return;
+    function draw(){ var cur=window.dbgGet(); box.innerHTML=Object.keys(window.dbgRules).map(function(k){ var on=cur.indexOf(k)>=0; return '<button type="button" data-dbg="'+k+'" style="min-width:38px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:'+(on?'#d4b36a':'rgba(255,255,255,.1)')+';color:'+(on?'#071B35':'#fff')+';font-weight:700">'+k+'</button>'; }).join(''); }
+    box.addEventListener('click',function(e){ var b=e.target.closest('[data-dbg]'); if(!b) return; var k=b.dataset.dbg, cur=window.dbgGet(); cur = cur.indexOf(k)>=0 ? cur.replace(k,'') : cur+k; window.dbgSet(cur); draw(); });
+    draw();
+  })();
   try{ if(window.caches) caches.keys().then(function(k){ var v=k.filter(function(x){ return /^v\d+$/.test(x); }).sort(function(a,b){ return a.slice(1)-b.slice(1); }).pop(); if(v) $('ver-lb').textContent='เวอร์ชันแอป '+v; }); }catch(e){}
   (function(){
     var sp=$('splash'); if(!sp) return;
