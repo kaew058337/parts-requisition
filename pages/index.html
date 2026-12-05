@@ -980,6 +980,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button class="dr-it dr-in" id="tp-btn" style="--i:2"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>พิมพ์ป้ายหลายใบ</button>
   <button class="dr-it dr-in" id="cnt-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>ตรวจนับพัสดุ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
   <button class="dr-it dr-in" id="cn-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15v6M14 18h6"/></svg>คอนซูม · รายการเบิกตามรอบ</button>
+  <button class="dr-it dr-in" id="cc-btn" style="--i:3"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>เครื่องที่อยู่ระหว่าง C-check</button>
   <div class="dr-sec dr-in" style="--i:4">ข้อมูล</div>
   <button class="dr-it dr-in" id="his-btn" style="--i:5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ประวัติ<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
   <button class="dr-it dr-in" id="sn-btn" style="--i:6"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>ประวัติ S/N · ประกัน · เคลม<span class="ex"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5"/></svg></span></button>
@@ -1764,6 +1765,13 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <div id="kt-body"><div class="empty"><span class="spin"></span></div></div>
   </div>
 </div>
+<div class="sheet-bg" id="cc-bg">
+  <div class="sheet">
+    <div class="hd"><b>เครื่องที่อยู่ระหว่าง C-check</b><button class="x" id="cc-x" aria-label="ปิด">×</button></div>
+    <div class="meta" style="margin:0 2px 10px">เครื่องที่ติ๊กไว้ เมื่อจ่ายพัสดุให้เครื่องนั้น ช่อง TAIL No. จะเติม <b>(c-check)</b> ต่อท้ายให้อัตโนมัติ เช่น 70205(c-check)</div>
+    <div id="cc-body"><div class="empty"><span class="spin"></span></div></div>
+  </div>
+</div>
 <div class="sheet-bg" id="cn-bg">
   <div class="sheet">
     <div class="hd"><b>คอนซูม · รายการเบิกตามรอบ</b><button class="x" id="cn-x" aria-label="ปิด">×</button></div>
@@ -2128,7 +2136,7 @@ function snWatch(id, getSeq){
     getDocInfo:['p_seq'], getHistory:['p_kind','p_limit'], getIssuedSerials:['p_part'], getLoansForPart:['p_part','p_name'],
     getNextReturnNo:['date_iso'], getOpeningLots:['p_part','p_name'], getSerialHistory:['p_serial'], getPartHistory:['p_part'], getWarrantyList:['days']
   };
-  var SUPA_NOARG = { getConsume:1, getTagPrints:1, getPartPhotos:1, getPcSummary:1, getDq:1, getAwaitingDoc:1, getAwaitingReq:1, getBootstrap:1, getClaims:1, getLoans:1, getPendingIssue:1, getPendingReceive:1,
+  var SUPA_NOARG = { getCcheck:1, getConsume:1, getTagPrints:1, getPartPhotos:1, getPcSummary:1, getDq:1, getAwaitingDoc:1, getAwaitingReq:1, getBootstrap:1, getClaims:1, getLoans:1, getPendingIssue:1, getPendingReceive:1,
     getReconcile:1, getTciInbox:1, getReturnable:1, getShelfMap:1, getStock:1, getSystemHealth:1, scanDuplicateSerials:1 };
   function supaName(fn){ return 'rpc_' + fn.replace(/[A-Z]/g, function(c){ return '_' + c.toLowerCase(); }); }
   function supaTransport(fn, args){
@@ -2268,6 +2276,7 @@ function snWatch(id, getSeq){
     if(v==='req') loadTciInbox();
     if(v==='rcv') loadRcv();
     if(v==='iss') loadIssue();
+    if(v==='stk'||v==='iss') ccLoad();
     if(v==='stk'){ K_SHOWN.n=40; if(state.stkMode==='loan') loadLoans(); else loadStock(); }
     if(v==='ret' && state.retMode==='stock') loadReturnable();
     if(v==='his') loadHistory();
@@ -3553,7 +3562,7 @@ function snWatch(id, getSeq){
     var now=$('bt-now').checked;
     if(now&&!$('bt-tech').value.trim()){ toast('กรุณากรอกชื่อช่างที่รับพัสดุ (จ่ายทันที)',true); $('bt-tech').focus(); return; }
     busy(btn,true);
-    run('submitReceiveBatch',[{ items:items, issueNow:now, tech:$('bt-tech').value.trim(), tail:$('bt-tail').value.trim(), payDate:$('bt-paydate').value, receiveDate:$('bt-date').value, cardId:$('bt-card').value.trim(), receiver:$('bt-recv').value.trim(), by:state.by }]).then(function(res){
+    run('submitReceiveBatch',[{ items:items, issueNow:now, tech:$('bt-tech').value.trim(), tail:ccTail($('bt-tail').value), payDate:$('bt-paydate').value, receiveDate:$('bt-date').value, cardId:$('bt-card').value.trim(), receiver:$('bt-recv').value.trim(), by:state.by }]).then(function(res){
       $('bt-bg').classList.remove('on');
       if(res.failed&&res.failed.length){
         toast('รับแล้ว '+res.ok+' รายการ · ไม่สำเร็จ '+res.failed.length+': '+res.failed.map(function(f){ return f.part+' ('+f.error+')'; }).join(' ; '),true);
@@ -3688,7 +3697,7 @@ function snWatch(id, getSeq){
       lotRow: src.indexOf('L:')===0 ? src.slice(2) : '', loanSeq: src.indexOf('B:')===0 ? src.slice(2) : '',
       tci:$('p-tci').value, expire:$('p-exp').value, location:$('p-loc').value,
       receiver:$('p-recv').value, by:state.by, receiveDate:$('p-date').value, group:$('p-grp').value,
-      issueNow:$('p-now').checked, tech:$('p-tech').value, tail:$('p-tail').value, payDate:$('p-paydate').value
+      issueNow:$('p-now').checked, tech:$('p-tech').value, tail:ccTail($('p-tail').value), payDate:$('p-paydate').value
     }]).then(function(res){
       if(wantClose && res && res.remain>0){
         return run('closeRequisition',[{ docNo:r.docNo, part:closePart, reason:'TAI ปิดเอง / ส่งไม่ครบ', by:state.by }]).then(function(c){ $('s-bg').classList.remove('on'); toast('รับแล้ว และปิดใบเบิก: เบิก '+fmtNum(c.asked)+' ได้รับ '+fmtNum(c.got)); state.rcvDirty=false; loadRcv(); boot(); });
@@ -3786,7 +3795,7 @@ function snWatch(id, getSeq){
     });
     if(bad){ toast(bad,true); return; }
     busy(btn,true);
-    run('submitIssueBatch',[{ items:items, payDate:$('bx-pay').value, tail:$('bx-tail').value.trim(), tech:$('bx-tech').value.trim(), remark:$('bx-remark').value.trim(), by:state.by }]).then(function(res){
+    run('submitIssueBatch',[{ items:items, payDate:$('bx-pay').value, tail:ccTail($('bx-tail').value), tech:$('bx-tech').value.trim(), remark:$('bx-remark').value.trim(), by:state.by }]).then(function(res){
       $('bx-bg').classList.remove('on');
       if(res.failed&&res.failed.length) toast('จ่ายแล้ว '+res.ok+' รายการ · ไม่สำเร็จ '+res.failed.length+': '+res.failed.map(function(f){ return f.docNo+' ('+f.error+')'; }).join(' ; '),true);
       else toast('จ่ายแล้ว '+res.ok+' รายการ'+(res.autoReq?' · ออกใบเบิกทดแทนชุด '+res.autoReq+' รายการ':''));
@@ -3813,8 +3822,8 @@ function snWatch(id, getSeq){
     if(!(qv>0) || qv>r.qty){ toast('จำนวนที่จ่ายต้องมากกว่า 0 และไม่เกิน '+fmtNum(r.qty),true); return; }
     var btn=$('x-submit'); busy(btn,true);
     var call = r.loanSeq
-      ? run('issueLoan', [{ seq:r.loanSeq, qty:qv, payDate:$('x-pay').value, tail:$('x-tail').value, tech:$('x-tech').value, remark:$('x-remark').value, by:state.by }])
-      : run('submitIssue', [{ row:r.row, seq:r.seq, docNo:r.docNo, qty:qv, payDate:$('x-pay').value, tail:$('x-tail').value,
+      ? run('issueLoan', [{ seq:r.loanSeq, qty:qv, payDate:$('x-pay').value, tail:ccTail($('x-tail').value), tech:$('x-tech').value, remark:$('x-remark').value, by:state.by }])
+      : run('submitIssue', [{ row:r.row, seq:r.seq, docNo:r.docNo, qty:qv, payDate:$('x-pay').value, tail:ccTail($('x-tail').value),
       tech:$('x-tech').value, remark:$('x-remark').value, by:state.by }]);
     call.then(function(res){
       $('x-bg').classList.remove('on');
@@ -4359,7 +4368,7 @@ var QR=(function(){
     if(!l) return;
     var btn=$('fi-submit'); busy(btn,true);
     run('issueFromLot', [{ lotSeq:l.seq, row:r?r.row:'', docNo:r?r.docNo:'', part:r?r.part:l.part, qty:$('fi-qty').value,
-      payDate:$('fi-pay').value, tail:$('fi-tail').value, tech:$('fi-tech').value, remark:$('fi-remark').value, by:state.by }])
+      payDate:$('fi-pay').value, tail:ccTail($('fi-tail').value), tech:$('fi-tech').value, remark:$('fi-remark').value, by:state.by }])
     .then(function(res){
       $('fi-bg').classList.remove('on');
       toast((res.direct ? 'จ่ายตรงแล้ว (ไม่มีใบเบิก) · ตัดสต็อกเรียบร้อย' : res.closed ? 'จ่ายแล้ว · ปิดใบเบิก '+r.docNo : 'จ่ายแล้ว · ตัดสต็อกเรียบร้อย')+kitReqNote(res), !!(res.autoReq&&res.autoReq.error));
@@ -5666,6 +5675,33 @@ var QR=(function(){
   }
 
 
+  /* ---------- เครื่องที่อยู่ระหว่าง C-check ---------- */
+  var CC={list:[]};
+  function ccLoad(){ return run('getCcheck').then(function(r){ CC.list=r||[]; return CC.list; }).catch(function(){ return CC.list; }); }
+  function ccIs(v){ v=String(v||'').trim().toUpperCase(); return !!v && CC.list.some(function(c){ return c.machine.toUpperCase()===v; }); }
+  function ccTail(v){ v=String(v||'').trim(); return (v && !/c-check/i.test(v) && ccIs(v)) ? v+'(c-check)' : v; }
+  function ccRender(){
+    var ms=MACHINES.filter(function(m){ return /^\d+$/.test(m); });
+    $('cc-body').innerHTML = ms.map(function(m){
+      var c=CC.list.filter(function(x){ return x.machine===m; })[0];
+      return '<div class="card" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>'+esc(m)+'</b><br><span class="meta">'+(c?'อยู่ระหว่าง C-check ตั้งแต่ '+esc(c.since):'ปกติ')+'</span></div>'+
+        '<button class="btn'+(c?'':' ghost')+'" type="button" data-cc="'+esc(m)+'" style="width:auto;padding:0 16px;margin:0">'+(c?'ออกจาก C-check':'เข้า C-check')+'</button></div>';
+    }).join('');
+  }
+  function ccOpen(){ if(typeof closeDrawer==='function') closeDrawer(); $('cc-bg').classList.add('on'); $('cc-bg').firstElementChild.scrollTop=0; ccRender(); ccLoad().then(ccRender); }
+  $('cc-btn').addEventListener('click', ccOpen);
+  $('cc-x').addEventListener('click', function(){ $('cc-bg').classList.remove('on'); });
+  $('cc-bg').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('on'); });
+  $('cc-body').addEventListener('click', function(e){
+    var b=e.target.closest('[data-cc]'); if(!b) return;
+    if(!state.by){ askBy(function(){ b.click(); }); return; }
+    var m=b.dataset.cc, on=!ccIs(m);
+    busy(b,true,'กำลังบันทึก…');
+    run('setCcheck',[{ machine:m, on:on, since:state.today, by:state.by }]).then(function(){ toast(m+(on?' เข้า C-check แล้ว':' ออกจาก C-check แล้ว')); return ccLoad(); })
+      .then(ccRender).catch(function(err){ toast(err.message,true); busy(b,false); });
+  });
+  setTimeout(ccLoad,1200);
+
   /* ---------- คอนซูม: รายการเบิกตามรอบ (ประมาณการ + จดเพิ่มเอง + ส่งไปหน้าเบิก) ---------- */
   var CN={data:null};
   function cnLoad(){
@@ -5769,7 +5805,7 @@ var QR=(function(){
     CHM.q=l; CHM.pause=true;
     $('cq-info').innerHTML='<b>'+esc(l.name)+'</b><br><span class="meta">'+esc(l.part)+(l.location?' · ที่เก็บ '+esc(l.location):'')+' · คงเหลือ <b>'+fmtNum(l.qty)+' '+esc(l.unit||'')+'</b></span>'+(chmExp(l)?'<br><span class="meta">'+chmExp(l)+'</span>':'');
     $('cq-title').textContent = l.grp==='สารเคมี' ? 'จ่ายสารเคมี' : 'จ่ายด่วน';
-    $('cq-tail').innerHTML = '<option value="">ไม่ระบุเครื่อง</option>'+MACHINES.map(function(m){ return '<option>'+m+'</option>'; }).join('');
+    $('cq-tail').innerHTML = '<option value="">ไม่ระบุเครื่อง</option>'+MACHINES.map(function(m){ return '<option value="'+m+'">'+m+(ccIs(m)?' (อยู่ระหว่าง C-check)':'')+'</option>'; }).join('');
     $('cq-tail').value = l.grp==='สารเคมี' ? 'ALL SAAB' : '';
     $('cq-qty').value=1; try{ $('cq-tech').value=localStorage.getItem('cm-tech')||''; }catch(e){ $('cq-tech').value=''; }
     $('cq-bg').classList.add('on'); $('cq-bg').firstElementChild.scrollTop=0;
@@ -5794,7 +5830,7 @@ var QR=(function(){
     if(q>l.qty){ toast('จำนวนเกินคงเหลือ ('+fmtNum(l.qty)+')',true); return; }
     if(!tech){ toast('กรุณากรอกชื่อช่างที่รับ',true); return; }
     var btn=$('cq-submit'); busy(btn,true);
-    run('issueFromLot',[{ lotSeq:l.seq, row:'', docNo:'', part:l.part, qty:q, payDate:state.today, tail:$('cq-tail').value, tech:tech, remark:(l.grp==='สารเคมี'?'สารเคมี (สแกนจ่ายเร็ว)':'สแกนจ่ายเร็ว'), by:state.by }]).then(function(){
+    run('issueFromLot',[{ lotSeq:l.seq, row:'', docNo:'', part:l.part, qty:q, payDate:state.today, tail:ccTail($('cq-tail').value), tech:tech, remark:(l.grp==='สารเคมี'?'สารเคมี (สแกนจ่ายเร็ว)':'สแกนจ่ายเร็ว'), by:state.by }]).then(function(){
       try{ localStorage.setItem('cm-tech',tech); }catch(e){}
       toast('จ่ายแล้ว: '+l.name+' × '+fmtNum(q)+($('cq-tail').value?' · '+$('cq-tail').value:'')+' · เหลือ '+fmtNum(l.qty-q));
       cqClose();
