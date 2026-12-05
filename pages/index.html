@@ -26,6 +26,20 @@
 })();
 </script>
 <title>ระบบเบิก-จ่าย-ส่งคืน</title>
+<script>
+/* โหมดตรวจหาสาเหตุหัวแอปมัว: เติม ?dbg=A (หรือ B, C, D, E) ท้ายลิงก์ แล้วเปิดดูทีละแบบ */
+(function(){
+  var m=/[?&]dbg=([A-Z]+)/.exec(location.search); if(!m) return; var c=m[1], css='';
+  if(c.indexOf('A')>=0) css+='.amb{display:none!important}body{background:#071B35}';
+  if(c.indexOf('B')>=0) css+='header{position:relative!important;transition:none!important}';
+  if(c.indexOf('C')>=0) css+='main{box-shadow:none!important;transition:none!important;background-image:none!important}';
+  if(c.indexOf('D')>=0) css+='*,*::before,*::after{animation:none!important;transition:none!important}';
+  if(c.indexOf('E')>=0) css+='html,body{overscroll-behavior:auto!important}header{z-index:99!important}';
+  if(c.indexOf('F')>=0) css+='header .logo{display:none!important}header h1{font-family:system-ui,sans-serif!important}';
+  var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+})();
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
