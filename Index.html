@@ -44,7 +44,7 @@
   /* ---- หัวหน้า (กระจกฝ้าบนพื้นกรมท่า) ---- */
   header{position:sticky;top:0;z-index:20;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 16px 16px;display:flex;align-items:center;gap:10px;
     background:linear-gradient(180deg,#071B35,#0a2342)}
-  header .logo{height:36px;width:auto;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+  header .logo{height:36px;width:auto;flex:none}
   header h1{font-size:20px;margin:0;font-weight:700;flex:1;line-height:1.15;letter-spacing:.2px;
     color:#fff}
   @keyframes sweep{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
@@ -915,8 +915,8 @@ nav.open button[data-v]{animation:rlIn .45s cubic-bezier(.22,1,.36,1) both;anima
 @keyframes rlIn{from{opacity:.1;transform:translateX(-16px)}to{opacity:1;transform:none}}
 .rl-scrim{position:fixed;inset:0;z-index:89;background:rgba(7,27,53,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .rl-scrim.on{opacity:1;visibility:visible}
-header{transition:transform .6s cubic-bezier(.45,.05,.25,1)}
-header.hd-hide{transform:translate3d(0,-110%,0)}
+header{transition:top .5s cubic-bezier(.45,.05,.25,1)}
+header.hd-hide{top:-160px}
 
 /* ===== คอมพิวเตอร์ (จอกว้าง): ตรึงแถบเมนูซ้ายไว้ตลอด ===== */
 @media (min-width:1024px){
@@ -925,7 +925,7 @@ header.hd-hide{transform:translate3d(0,-110%,0)}
   nav .rl-x,#rl-tab,.rl-scrim{display:none !important}
   nav.open button[data-v]{animation:none}
   .tgbar{left:calc(268px + 12px)}
-  header.hd-hide{transform:none}
+  header.hd-hide{top:0}
 }
 @media (prefers-reduced-motion:reduce){header{transition:none}}
 #rl-tab{position:fixed;left:0;top:calc(50% - 38px);z-index:38;width:24px;height:76px;padding:0;border:0;border-radius:0 18px 18px 0;cursor:pointer;
