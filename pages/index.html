@@ -407,11 +407,11 @@
 
   /* เอฟเฟกต์: เตือนวันหมดอายุ + คลื่นกดปุ่ม */
   @keyframes expPulse{50%{box-shadow:inset 0 0 0 1.5px var(--bad),0 0 18px rgba(220,38,38,.55)}}
-  .card.exp-bad{box-shadow:inset 0 0 0 1.5px var(--bad),0 0 10px rgba(220,38,38,.3);animation:expPulse 2.6s ease-in-out infinite}
+  .card.exp-bad{background-image:linear-gradient(rgba(220,38,38,.16),rgba(220,38,38,.16));border-color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad),0 0 10px rgba(220,38,38,.3);animation:expPulse 2.6s ease-in-out infinite}
   .card.exp-soon{box-shadow:inset 0 0 0 1.5px #d97706,0 0 10px rgba(217,119,6,.25)}
   tr.exp-bad td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
   tr.exp-soon td:first-child{box-shadow:inset 4px 0 0 #d97706}
-  tr.exp-bad td{background-image:linear-gradient(rgba(220,38,38,.07),rgba(220,38,38,.07))}
+  tr.exp-bad td{background-image:linear-gradient(rgba(220,38,38,.16),rgba(220,38,38,.16))}
   tr.exp-soon td{background-image:linear-gradient(rgba(217,119,6,.07),rgba(217,119,6,.07))}
   .rip-host{position:relative;overflow:hidden}
   .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);pointer-events:none;animation:ripOut .55s ease-out forwards}
@@ -3924,10 +3924,21 @@ function snWatch(id, getSeq){
     }
     el._nt=requestAnimationFrame(f);
   }
-  function expState(l){
-    if(!l || !l.expireIso) return '';
-    var d=Math.round((new Date(l.expireIso+'T00:00:00')-new Date((state.today||new Date().toISOString().slice(0,10))+'T00:00:00'))/864e5);
-    return d<0 ? 'exp-bad' : (d<=90 ? 'exp-soon' : '');
+  function expDays(l){
+    if(!l || !l.expireIso) return null;
+    return Math.round((new Date(l.expireIso+'T00:00:00')-new Date((state.today||new Date().toISOString().slice(0,10))+'T00:00:00'))/864e5);
+  }
+  function expState(l){ var d=expDays(l); return d===null ? '' : (d<30 ? 'exp-bad' : (d<=90 ? 'exp-soon' : '')); }
+  /* เหลืออายุไม่ถึง 30 วัน (รวมหมดอายุแล้ว) ขึ้นก่อน เรียงตามที่ใกล้หมดสุด */
+  function expFirst(rows){
+    var k=function(g){ var m=null; g.lots.forEach(function(l){ var d=expDays(l); if(d!==null && d<30 && (m===null||d<m)) m=d; }); return m; };
+    rows.forEach(function(g){
+      g.lots=g.lots.slice().sort(function(a,b){ var x=expDays(a), y=expDays(b); x=(x!==null&&x<30)?x:1e9; y=(y!==null&&y<30)?y:1e9; return x-y; });
+    });
+    var ks=rows.map(function(g){ return {g:g,k:k(g)}; });
+    var hot=ks.filter(function(o){ return o.k!==null; }).sort(function(a,b){ return a.k-b.k; });
+    var rest=ks.filter(function(o){ return o.k===null; });
+    return hot.concat(rest).map(function(o){ return o.g; });
   }
   function expWorst(lots){ var w=''; lots.forEach(function(l){ var x=expState(l); if(x==='exp-bad') w=x; else if(x && !w) w=x; }); return w; }
   document.addEventListener('pointerdown', function(e){
@@ -3951,6 +3962,7 @@ function snWatch(id, getSeq){
       if(!q) return true;
       return qm(g.part+' '+g.name+' '+g.lots.map(function(l){return l.serial+' '+l.location+' '+l.docNo;}).join(' '),q);
     });
+    rows=expFirst(rows.map(function(g){ var o={}; for(var k in g) o[k]=g[k]; return o; }));
     var similar=[];
     if(q && q.length>=3){
       var have={}; rows.forEach(function(g){ have[g.part+'|'+g.name]=1; });
