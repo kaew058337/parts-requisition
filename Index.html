@@ -69,7 +69,7 @@
   .hmb.open .hb-l i:nth-child(2){opacity:0;transform:scaleX(.2)}
   .hmb.open .hb-l i:nth-child(3){top:6px;width:100%;left:0;transform:rotate(-45deg)}
   /* ---- เมนูสไลด์บาร์ (ขวา) ---- */
-  .dr-scrim{position:fixed;inset:0;z-index:79;background:rgba(7,27,53,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);visibility:hidden;
+  .dr-scrim{position:fixed;inset:0;z-index:79;background:rgba(7,27,53,0);-webkit-backdrop-filter:none;backdrop-filter:none;visibility:hidden;
     transition:background .5s var(--ease),-webkit-backdrop-filter .5s var(--ease),backdrop-filter .5s var(--ease),visibility 0s .5s}
   .dr-scrim.on{background:rgba(7,27,53,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);visibility:visible;transition:background .5s var(--ease),-webkit-backdrop-filter .5s var(--ease),backdrop-filter .5s var(--ease)}
   .drawer{position:fixed;top:0;right:0;bottom:0;z-index:80;width:min(300px,84vw);padding:calc(22px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;color:#fff;
@@ -913,8 +913,8 @@ nav .rl-rf.spin svg{animation:rlSp .7s linear}
 nav button .dot{top:50%;left:auto;right:16px;margin-top:-8px}
 nav.open button[data-v]{animation:rlIn .45s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--k,0) * 45ms + 80ms)}
 @keyframes rlIn{from{opacity:.1;transform:translateX(-16px)}to{opacity:1;transform:none}}
-.rl-scrim{position:fixed;inset:0;z-index:89;background:rgba(7,27,53,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
-.rl-scrim.on{opacity:1;visibility:visible}
+.rl-scrim{position:fixed;inset:0;z-index:89;background:rgba(7,27,53,.55);-webkit-backdrop-filter:none;backdrop-filter:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.rl-scrim.on{opacity:1;visibility:visible;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 header{transition:top .5s cubic-bezier(.45,.05,.25,1)}
 header.hd-hide{top:-160px}
 
@@ -984,6 +984,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   <button class="dr-it dr-in" id="who-btn" style="--i:9"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span id="who-lb">ตั้งชื่อผู้ใช้</span></button>
   <button class="dr-it dr-in" id="theme-btn" style="--i:10"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><span id="theme-lb">ธีม: อัตโนมัติ</span></button>
   <button class="dr-it dr-in" id="refresh" style="--i:10"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>รีเฟรช</button>
+  <div id="ver-lb" class="meta" style="text-align:center;opacity:.55;margin-top:6px;color:#fff"></div>
 </aside>
 
 <main>
@@ -2292,6 +2293,7 @@ function snWatch(id, getSeq){
     window.applyTheme(n); themeLbl(); toast(THLB[n]);
   });
   themeLbl();
+  try{ if(window.caches) caches.keys().then(function(k){ var v=k.filter(function(x){ return /^v\d+$/.test(x); }).sort(function(a,b){ return a.slice(1)-b.slice(1); }).pop(); if(v) $('ver-lb').textContent='เวอร์ชันแอป '+v; }); }catch(e){}
   (function(){
     var sp=$('splash'); if(!sp) return;
     var seen=false; try{ seen=sessionStorage.getItem('splash1')==='1'; sessionStorage.setItem('splash1','1'); }catch(e){}
