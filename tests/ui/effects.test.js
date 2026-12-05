@@ -1,5 +1,5 @@
 const { openApp } = require('../lib/harness'), t = require('../lib/assert');
-const soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+const soon = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
 const near = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
 const stock = [
   { part: 'CH4', name: 'NEAR', unit: 'L', qty: 1, lots: [{ seq: 4, serial: '', qty: 1, docNo: 'ยอดยกมา', type: 'SP', grp: 'สารเคมี', expire: 'n', expireIso: near }] },
@@ -12,6 +12,7 @@ module.exports = [
     await page.waitForTimeout(1200);
     const c = await page.evaluate(() => [...document.querySelectorAll('#k-list .card')].map(e => e.innerText.includes('OLD') ? 'bad:' + e.classList.contains('exp-bad') : e.innerText.includes('SOON') ? 'soon:' + e.classList.contains('exp-soon') : e.innerText.includes('NEAR') ? 'near:' + e.classList.contains('exp-bad') : e.innerText.includes('FINE') ? 'fine:' + (e.classList.contains('exp-bad') || e.classList.contains('exp-soon')) : ''));
     t.eq(c.join(','), 'bad:true,near:true,soon:true,fine:false');
+    const tx = await page.innerText('#k-list'); t.ok(/ใกล้หมดอายุ เหลือ \d+ วัน/.test(tx), JSON.stringify(tx.match(/ใกล้หมด[^\n]*/g))); t.ok(/หมดอายุแล้ว \(เกิน \d+ วัน\)/.test(tx)); t.eq((tx.match(/ใกล้หมดอายุ เหลือ/g)||[]).length, 1);
     t.ok((await page.innerText('#k-sum')).includes('4 Part number · 4 ล็อต · รวม 11 หน่วย'), await page.innerText('#k-sum'));
     await page.mouse.move(0, 0);
     const n = await page.evaluate(() => { const b = document.querySelector('#k-open'); const r = b.getBoundingClientRect(); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 5, clientY: r.top + 5 })); return b.querySelectorAll('.rip').length; });
