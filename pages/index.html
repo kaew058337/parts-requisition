@@ -4291,10 +4291,10 @@ var QR=(function(){
   function renderLoans(){
     var q=$('kl-search').value.trim().toLowerCase();
     var all=state.loans2||[];
-    var rows=all.filter(function(x){ return !q || qm(x.borrower+' '+x.part+' '+x.name+' '+x.serial+' '+x.purpose,q); });
+    var rows=all.filter(function(x){ return x.open && (!q || qm(x.borrower+' '+x.part+' '+x.name+' '+x.serial+' '+x.purpose,q)); });
     var od = all.filter(function(x){ return x.open && x.late>0; });
     $('k-banner').innerHTML = od.length ? '<div class="warnbox"><b>เกินกำหนดคืน '+od.length+' รายการ</b><br>'+od.slice(0,5).map(function(x){ return esc(x.borrower)+' · '+esc(x.name)+(x.serial?' S/N '+esc(x.serial):'')+' · เกิน '+x.late+' วัน'; }).join('<br>')+'</div>' : '';
-    if(!rows.length){ $('kl-list').innerHTML=all.length?emp('search','ไม่พบรายการที่ค้นหา'):emp('swap','ยังไม่มีรายการยืม','กด “ยืมออก” ที่การ์ดพัสดุในหน้าคลังเพื่อบันทึกการยืม'); return; }
+    if(!rows.length){ $('kl-list').innerHTML=all.some(function(x){ return x.open; })?emp('search','ไม่พบรายการที่ค้นหา'):emp('swap','ไม่มีรายการยืมค้างอยู่','กด “ยืมออก” ที่การ์ดพัสดุในหน้าคลังเพื่อบันทึกการยืม'); return; }
     $('kl-list').innerHTML = rows.map(function(x){
       var chip = !x.open ? '<span class="chip ok">ปิดแล้ว</span>' : (x.late>0 ? '<span class="chip bad">เกินกำหนด '+x.late+' วัน</span>' : '<span class="chip">ยืมอยู่</span>');
       var btns = x.open ? '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
