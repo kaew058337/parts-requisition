@@ -4,7 +4,7 @@
 > **กติกา:** ทุกครั้งที่ทำงานเสร็จ ผู้ใช้จะสั่งว่า **"อัปเดต HANDOFF.md ด้วย"** → แก้หัวข้อ "สถานะล่าสุด", "งานค้าง/รอตัดสินใจ", "บันทึกการเปลี่ยนแปลง" ให้เป็นปัจจุบัน แล้ว commit + push
 > อย่าใส่รหัสลับ / token / service-role key ในไฟล์นี้
 
-อัปเดตล่าสุด: 2026-12-06 · เวอร์ชันแอปล่าสุดที่ push: **v121** (`pages/sw.js` → `const V`)
+อัปเดตล่าสุด: 2026-12-06 · เวอร์ชันแอปล่าสุดที่ push: **v122** (`pages/sw.js` → `const V`)
 
 ---
 
@@ -19,7 +19,7 @@
 | Frontend | ไฟล์เดียว `Index.html` (HTML+CSS+JS ใน IIFE เดียว) — **เป็นต้นฉบับ** |
 | Build | `python3 scripts/build_pages.py` → สร้าง `pages/index.html` (ใส่ meta PWA, config) — **ต้องรันทุกครั้งหลังแก้ Index.html** |
 | Hosting | Cloudflare Worker ชื่อ `parts-requisition` (assets = `./pages`) **deploy อัตโนมัติเมื่อ push เข้า `main`** ใช้เวลา ~2–3 นาที บางครั้งไม่ build → push commit ว่างเพื่อ trigger ใหม่ |
-| Service worker | `pages/sw.js` (network-first, cache ชื่อ = `V`) — **เพิ่มเลข `V` ทุกครั้งที่ push** (ตอนนี้ v121 → ครั้งต่อไป v122) |
+| Service worker | `pages/sw.js` (network-first, cache ชื่อ = `V`) — **เพิ่มเลข `V` ทุกครั้งที่ push** (ตอนนี้ v122 → ครั้งต่อไป v123) |
 | Database | Supabase Postgres โปรเจกต์ "Kaew" (ref `uledkoviboyewqjfowqx`) ฟังก์ชัน `rpc_*` แบบ `SECURITY DEFINER` + grant ให้ `anon` |
 | เรียก RPC | `run('camelName',[args])` → `/rest/v1/rpc/snake_name` · RPC แบบ jsonb ส่ง `{p: args[0]}` · RPC ไม่มี arg ต้องใส่ใน `SUPA_NOARG` · แบบ positional อยู่ใน `SUPA_ARGS` |
 | เอกสาร SQL | `supabase/NNN_*.sql` (ล่าสุด **033_ccheck.sql**) — **ทุกไฟล์ถูก apply บนฐานข้อมูลจริงแล้ว** |
@@ -84,6 +84,7 @@
 - **2026-12-06** v118→v119: ลองการ์ดคลังแบบผสม 1+3 แล้วผู้ใช้ไม่ชอบ จึงย้อนกลับเป็นการ์ดเดิม (v119)
 - **2026-12-06** v120: รายงานใหม่ "พัสดุสารเคมีคงเหลือ" (เมนูส่งออกรายงาน → PDF/Excel): A4 แนวนอน, TH Sarabun PSK 16pt, คอลัมน์ ลำดับ/P/N/ชื่อ/จำนวน/หน่วยนับ/วันหมดอายุ, หัวเรื่องและหัวตารางซ้ำทุกหน้า (อยู่ใน thead), 1 แถวต่อล็อต เรียงตาม P/N แล้ววันหมดอายุ; โค้ดที่ exFetch (k===chem) และ ex-pdf (r.big)
 - **2026-12-06** v121: รายงานสารเคมี ล็อตที่ไม่มีวันหมดอายุแสดง "On condition see statement" (ปรับความกว้างคอลัมน์วันหมดอายุเป็น 57mm)
+- **2026-12-06** v122: ประวัติค้นหา 5 รายการล่าสุดทุกช่องค้นหา (`input.search[id]` + `#pc-q`) แยกตามช่อง เก็บใน localStorage คีย์ `sh:<id>` แสดงเมื่อช่องว่างและโฟกัส แตะเพื่อค้นซ้ำ มีปุ่มล้าง (โค้ดบล็อก "ประวัติการค้นหา" ก่อนตรวจนับ)
 - **2026-12-05** v115–v116: เอาเมนู แดชบอร์ด, Performance & KPI, สุขภาพระบบ, ประวัติการย้ายที่เก็บ ออกจากเมนู 3 ขีด (และทางลัดแดชบอร์ดในแถบซ้าย) แล้วล้างโค้ดหน้าต่างของ แดชบอร์ด/KPI/สุขภาพระบบ ออกจาก `Index.html` (เล็กลง ~22 KB) — **ยังเก็บไว้เพราะใช้ร่วม:** `getDashboard`+`tciRowHtml`/`dbRing`/`dbMonthTh` (หน้างาน TCI/FLY AWAY KIT), `kpMonthLabel` (รายงานสิ้นเปลือง), หน้าต่างประวัติการย้ายที่เก็บ `mh-*` (เรียกจากผังที่จัดเก็บ); RPC ฝั่งฐานข้อมูล (`rpc_get_kpi`, `rpc_get_system_health` ฯลฯ) ไม่ได้ลบ
 - **2026-12-05** v114: ใส่ตรา ORCA คู่ตรากองทัพอากาศที่หัวแอป
 - **2026-12-05** v112–v113: แถบสถานะ black-translucent → black แก้หัวแอปมัว (ติดตั้งไอคอนใหม่), เอาตัวสลับทดสอบออก, เพิ่ม HANDOFF.md

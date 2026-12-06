@@ -330,6 +330,12 @@
   .rp thead{display:table-header-group}
   .rp tr{page-break-inside:avoid;break-inside:avoid}
   .rp .ft{margin-top:3mm;font-size:11pt}
+  #sh-box{position:fixed;z-index:70;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(10,35,66,.22);overflow:hidden}
+  #sh-box .sh-h{display:flex;justify-content:space-between;align-items:center;padding:7px 12px 3px;font-size:12px;color:var(--muted)}
+  #sh-box .sh-x{border:0;background:none;color:var(--blue,#2f6fb5);font:inherit;font-size:12px;padding:4px 2px;cursor:pointer}
+  #sh-box .sh-i{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;cursor:pointer;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #sh-box .sh-i:active{background:rgba(47,111,181,.12)}
+  #sh-box .sh-i svg{width:16px;height:16px;flex:none;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .rp16{font-size:16pt;line-height:1.1}
   .rp16 table.fx{table-layout:fixed}
   .rp16 tr.ttl td{border:0;padding:0 0 2mm;text-align:center}
@@ -6029,6 +6035,38 @@ var QR=(function(){
       return Promise.resolve();
     });
   });
+
+  /* ---------- ประวัติการค้นหา 5 รายการล่าสุด (ทุกช่อง .search แยกตามช่อง · เก็บในเครื่อง) ---------- */
+  (function(){
+    var N=5, box=document.createElement('div'); box.id='sh-box'; box.setAttribute('role','listbox'); box.style.display='none'; document.body.appendChild(box);
+    var cur=null;
+    function key(i){ return 'sh:'+i.id; }
+    function load(i){ try{ var a=JSON.parse(localStorage.getItem(key(i))||'[]'); return Array.isArray(a)?a.filter(function(x){return typeof x==='string';}).slice(0,N):[]; }catch(e){ return []; } }
+    function save(i,a){ try{ localStorage.setItem(key(i),JSON.stringify(a.slice(0,N))); }catch(e){} }
+    function push(i){ var v=(i.value||'').trim(); if(v.length<2) return; var a=load(i).filter(function(x){ return x!==v; }); a.unshift(v); save(i,a); }
+    function hide(){ box.style.display='none'; cur=null; }
+    function show(i){
+      if(i.value.trim()) return hide();
+      var a=load(i); if(!a.length) return hide();
+      cur=i;
+      box.innerHTML='<div class="sh-h">ค้นหาล่าสุด<button type="button" class="sh-x" data-clr="1">ล้าง</button></div>'+a.map(function(x,n){ return '<button type="button" class="sh-i" role="option" data-n="'+n+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+esc(x)+'</button>'; }).join('');
+      var r=i.getBoundingClientRect();
+      box.style.left=Math.max(8,r.left)+'px'; box.style.top=(r.bottom+4)+'px'; box.style.width=Math.min(r.width,window.innerWidth-16)+'px'; box.style.display='block';
+    }
+    box.addEventListener('pointerdown',function(e){ e.preventDefault(); });  /* ไม่ให้ช่องค้นหาเสียโฟกัส */
+    box.addEventListener('click',function(e){
+      if(!cur) return;
+      if(e.target.closest('[data-clr]')){ try{ localStorage.removeItem(key(cur)); }catch(x){} return hide(); }
+      var b=e.target.closest('.sh-i'); if(!b) return;
+      var v=load(cur)[Number(b.dataset.n)]; if(v==null) return;
+      var i=cur; i.value=v; hide(); i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); push(i);
+    });
+    document.addEventListener('focusin',function(e){ var t=e.target; if(t&&t.matches&&t.matches('input.search[id],input#pc-q')) show(t); });
+    document.addEventListener('input',function(e){ var t=e.target; if(t===cur||(t&&t.matches&&t.matches('input.search[id]'))) { if(t.value.trim()) hide(); else if(document.activeElement===t) show(t); } });
+    document.addEventListener('focusout',function(e){ var t=e.target; if(t&&t.matches&&t.matches('input.search[id],input#pc-q')){ push(t); setTimeout(hide,0); } });
+    document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&e.target&&e.target.matches&&e.target.matches('input.search[id]')){ push(e.target); hide(); } });
+    window.addEventListener('scroll',hide,true);
+  })();
 
   /* ---------- ตรวจนับพัสดุ ---------- */
   var ct = { chem:false, loc:'', label:'', date:'', items:[], extras:[], locs:[], hist:[], last:null };
