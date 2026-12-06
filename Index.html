@@ -330,6 +330,11 @@
   .rp thead{display:table-header-group}
   .rp tr{page-break-inside:avoid;break-inside:avoid}
   .rp .ft{margin-top:3mm;font-size:11pt}
+  .rp16{font-size:16pt;line-height:1.1}
+  .rp16 table.fx{table-layout:fixed}
+  .rp16 tr.ttl td{border:0;padding:0 0 2mm;text-align:center}
+  .rp16 h1{font-size:22pt}
+  .rp16 .ft{font-size:14pt}
   .pr{width:194mm;font-family:'TH Sarabun PSK','THSarabunPSK','TH SarabunPSK','Sarabun',sans-serif;font-size:20pt;color:#000;line-height:1}
   .pr.fb{font-size:15.6pt}
   .pr.ct{font-size:16pt}
@@ -1615,6 +1620,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <label style="margin-top:0">รายงาน</label>
     <select id="ex-kind">
       <option value="stock">คลังพัสดุคงเหลือ</option>
+      <option value="chem">พัสดุสารเคมีคงเหลือ (A4 แนวนอน)</option>
       <option value="rcv">ประวัติรับพัสดุ</option>
       <option value="rcv2">ประวัติคืนเข้าคลัง</option>
       <option value="iss">ประวัติจ่ายพัสดุ</option>
@@ -5885,7 +5891,7 @@ var QR=(function(){
   function exThai(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); return m? m[3]+'/'+m[2]+'/'+(Number(m[1])+543) : ''; }
   function exKey(thai){ var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(thai||''); return m? (Number(m[3])-543)*10000+Number(m[2])*100+Number(m[1]) : 0; }
   function exIso(v){ return v? Number(v.replace(/-/g,'')) : 0; }
-  var EX_NAMES = { stock:'คลังพัสดุคงเหลือ', rcv:'ประวัติรับพัสดุ', rcv2:'ประวัติคืนเข้าคลัง', iss:'ประวัติจ่ายพัสดุ', req:'ประวัติใบเบิก', loan:'รายการยืมออกที่ยังไม่คืน', claims:'รายการเคลม', warranty:'LRU ใกล้หมดประกัน (เหลือไม่เกิน 60 วัน)' };
+  var EX_NAMES = { stock:'คลังพัสดุคงเหลือ', chem:'รายงานพัสดุสารเคมีคงเหลือ', rcv:'ประวัติรับพัสดุ', rcv2:'ประวัติคืนเข้าคลัง', iss:'ประวัติจ่ายพัสดุ', req:'ประวัติใบเบิก', loan:'รายการยืมออกที่ยังไม่คืน', claims:'รายการเคลม', warranty:'LRU ใกล้หมดประกัน (เหลือไม่เกิน 60 วัน)' };
   function exToggle(){ var k=$('ex-kind').value; $('ex-range').style.display = (k==='rcv'||k==='rcv2'||k==='iss'||k==='req') ? '' : 'none'; $('ex-info').textContent=''; }
   function exOpen(){
     var t=state.today||new Date().toISOString().slice(0,10);
@@ -5908,6 +5914,18 @@ var QR=(function(){
         return { title:title, sub:'ณ วันที่ '+exThai(state.today)+' · '+rows.length+' Part number · '+lots+' ล็อต · รวม '+tot+' หน่วย',
           headers:['Part number','ชื่อพัสดุ','Serial number','ประเภท','จำนวน','หน่วยนับ','LOCATION','เลขใบเบิก/แหล่งที่มา','สภาพ','วันหมดอายุ','วันที่รับ','หมายเหตุ'],
           rows:out, numCols:[4] };
+      });
+    }
+    if(k==='chem'){
+      return run('getStock').then(function(rows){
+        var out=[], tot=0;
+        rows.forEach(function(g){ g.lots.forEach(function(l){ if(l.grp!=='สารเคมี') return;
+          out.push({p:g.part||'', n:g.name||'', q:Number(l.qty)||0, u:g.unit||'', e:l.expire||''}); tot+=Number(l.qty)||0; }); });
+        out.sort(function(a,b){ return a.p<b.p?-1:a.p>b.p?1:(exKey(a.e)||99999999)-(exKey(b.e)||99999999); });
+        return { title:title, sub:'ณ วันที่ '+exThai(state.today)+' · '+out.length+' รายการ',
+          headers:['ลำดับ','P/N','ชื่อพัสดุ','จำนวน','หน่วยนับ','วันหมดอายุ'],
+          rows:out.map(function(o,i){ return [i+1,o.p,o.n,o.q,o.u,o.e||'-']; }), numCols:[0,3],
+          own:true, big:true, widths:[20,56,117,22,28,34] };
       });
     }
     if(k==='claims'){
@@ -5987,10 +6005,20 @@ var QR=(function(){
   });
   $('ex-pdf').addEventListener('click', function(){
     exRun(this, function(r){
-      var html='<div class="rp"><h1>'+esc(r.title)+'</h1><div class="sb">'+esc(r.sub)+'</div><table><thead><tr><th style="width:9mm">ที่</th>'+
-        r.headers.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('')+'</tr></thead><tbody>'+
+      var colg=r.widths?'<colgroup>'+r.widths.map(function(w){ return '<col style="width:'+w+'mm">'; }).join('')+'</colgroup>':'';
+      var thead=r.headers.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('');
+      var html;
+      if(r.big){
+        /* รายงาน A4 แนวนอน ฟอนต์ 16pt: หัวเรื่อง+หัวตารางซ้ำทุกหน้า (อยู่ใน thead) */
+        html='<div class="rp rp16"><table class="fx">'+colg+'<thead><tr class="ttl"><td colspan="'+r.headers.length+'"><h1>'+esc(r.title)+'</h1><div class="sb">'+esc(r.sub)+'</div></td></tr><tr>'+thead+'</tr></thead><tbody>'+
+          r.rows.map(function(row){ return '<tr>'+row.map(function(c,i){ return '<td'+((r.numCols||[]).indexOf(i)>=0?' style="text-align:center"':'')+'>'+esc(c==null?'':String(c))+'</td>'; }).join('')+'</tr>'; }).join('')+
+          '</tbody></table><div class="ft">พิมพ์เมื่อ '+esc(exThai(state.today))+(state.by?' · โดย '+esc(state.by):'')+'</div></div>';
+      } else {
+      html='<div class="rp"><h1>'+esc(r.title)+'</h1><div class="sb">'+esc(r.sub)+'</div><table><thead><tr><th style="width:9mm">ที่</th>'+
+        thead+'</tr></thead><tbody>'+
         r.rows.map(function(row,i){ return '<tr><td>'+(i+1)+'</td>'+row.map(function(c){ return '<td>'+esc(c==null?'':String(c))+'</td>'; }).join('')+'</tr>'; }).join('')+
         '</tbody></table><div class="ft">พิมพ์เมื่อ '+esc(exThai(state.today))+(state.by?' · โดย '+esc(state.by):'')+'</div></div>';
+      }
       $('print-area').innerHTML=html;
       setPage('A4 landscape','10mm');
       document.body.classList.add('printing');
