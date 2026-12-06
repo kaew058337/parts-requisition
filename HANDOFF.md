@@ -4,7 +4,7 @@
 > **กติกา:** ทุกครั้งที่ทำงานเสร็จ ผู้ใช้จะสั่งว่า **"อัปเดต HANDOFF.md ด้วย"** → แก้หัวข้อ "สถานะล่าสุด", "งานค้าง/รอตัดสินใจ", "บันทึกการเปลี่ยนแปลง" ให้เป็นปัจจุบัน แล้ว commit + push
 > อย่าใส่รหัสลับ / token / service-role key ในไฟล์นี้
 
-อัปเดตล่าสุด: 2026-12-05 · เวอร์ชันแอปล่าสุดที่ push: **v117** (`pages/sw.js` → `const V`)
+อัปเดตล่าสุด: 2026-12-06 · เวอร์ชันแอปล่าสุดที่ push: **v118** (`pages/sw.js` → `const V`)
 
 ---
 
@@ -19,7 +19,7 @@
 | Frontend | ไฟล์เดียว `Index.html` (HTML+CSS+JS ใน IIFE เดียว) — **เป็นต้นฉบับ** |
 | Build | `python3 scripts/build_pages.py` → สร้าง `pages/index.html` (ใส่ meta PWA, config) — **ต้องรันทุกครั้งหลังแก้ Index.html** |
 | Hosting | Cloudflare Worker ชื่อ `parts-requisition` (assets = `./pages`) **deploy อัตโนมัติเมื่อ push เข้า `main`** ใช้เวลา ~2–3 นาที บางครั้งไม่ build → push commit ว่างเพื่อ trigger ใหม่ |
-| Service worker | `pages/sw.js` (network-first, cache ชื่อ = `V`) — **เพิ่มเลข `V` ทุกครั้งที่ push** (ตอนนี้ v117 → ครั้งต่อไป v118) |
+| Service worker | `pages/sw.js` (network-first, cache ชื่อ = `V`) — **เพิ่มเลข `V` ทุกครั้งที่ push** (ตอนนี้ v118 → ครั้งต่อไป v119) |
 | Database | Supabase Postgres โปรเจกต์ "Kaew" (ref `uledkoviboyewqjfowqx`) ฟังก์ชัน `rpc_*` แบบ `SECURITY DEFINER` + grant ให้ `anon` |
 | เรียก RPC | `run('camelName',[args])` → `/rest/v1/rpc/snake_name` · RPC แบบ jsonb ส่ง `{p: args[0]}` · RPC ไม่มี arg ต้องใส่ใน `SUPA_NOARG` · แบบ positional อยู่ใน `SUPA_ARGS` |
 | เอกสาร SQL | `supabase/NNN_*.sql` (ล่าสุด **033_ccheck.sql**) — **ทุกไฟล์ถูก apply บนฐานข้อมูลจริงแล้ว** |
@@ -81,6 +81,7 @@
 
 ## 8) บันทึกการเปลี่ยนแปลง (ใหม่สุดอยู่บน)
 - **2026-12-05** v117: แท็บ "ยืมอยู่" ในหน้าคลังแสดงเฉพาะรายการที่ยังไม่ปิด (รายการที่ปิดแล้วซ่อน; ข้อมูลยังอยู่ในฐานข้อมูลและหน้าอื่นที่ใช้ `getLoans`)
+- **2026-12-06** v118: การ์ดคลังบนมือถือใช้แบบผสม 1+3 (จำนวนในวงกลม class `qring`, มุมมน 18px, โหมดมืดเป็นกระจกโปร่ง, ใกล้หมดอายุเรืองแดง) — ย้อนกลับ: `git revert` คอมมิตนี้ หรือลบบล็อก CSS "แบบผสม 1+3" กับ class qring
 - **2026-12-05** v115–v116: เอาเมนู แดชบอร์ด, Performance & KPI, สุขภาพระบบ, ประวัติการย้ายที่เก็บ ออกจากเมนู 3 ขีด (และทางลัดแดชบอร์ดในแถบซ้าย) แล้วล้างโค้ดหน้าต่างของ แดชบอร์ด/KPI/สุขภาพระบบ ออกจาก `Index.html` (เล็กลง ~22 KB) — **ยังเก็บไว้เพราะใช้ร่วม:** `getDashboard`+`tciRowHtml`/`dbRing`/`dbMonthTh` (หน้างาน TCI/FLY AWAY KIT), `kpMonthLabel` (รายงานสิ้นเปลือง), หน้าต่างประวัติการย้ายที่เก็บ `mh-*` (เรียกจากผังที่จัดเก็บ); RPC ฝั่งฐานข้อมูล (`rpc_get_kpi`, `rpc_get_system_health` ฯลฯ) ไม่ได้ลบ
 - **2026-12-05** v114: ใส่ตรา ORCA คู่ตรากองทัพอากาศที่หัวแอป
 - **2026-12-05** v112–v113: แถบสถานะ black-translucent → black แก้หัวแอปมัว (ติดตั้งไอคอนใหม่), เอาตัวสลับทดสอบออก, เพิ่ม HANDOFF.md
