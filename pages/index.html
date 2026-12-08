@@ -518,6 +518,28 @@ main .ty-chem{border-left:5px solid var(--ty-chem)}main .ty-kit{border-left:5px 
   .scell.dim{opacity:.28}
   .scell.hit{outline:3px solid #4C8DCE;outline-offset:1px;box-shadow:0 0 14px 2px rgba(76,141,206,.65);z-index:1}
   .scell.dest{outline:3px solid var(--gold);outline-offset:1px;box-shadow:0 0 16px 3px rgba(212,179,106,.8);z-index:1}
+  .sm-tabs{display:flex;gap:6px;margin:0 0 10px}
+  .sm-tabs button{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px 'Sarabun',sans-serif;cursor:pointer}
+  .sm-tabs button.on{background:var(--gold);border-color:var(--gold);color:#0b1f3a}
+  #sm-room[hidden]{display:none}
+  .rm-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+  .rm-bar b{font-family:var(--serif);font-size:19px;color:var(--navy-royal)}
+  .rm-bar small{display:block;font:400 12.5px 'Sarabun',sans-serif;color:var(--muted)}
+  .rm-seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+  .rm-seg button{border:0;height:40px;padding:0 20px;font:700 14px 'Sarabun',sans-serif;background:transparent;color:var(--ink);cursor:pointer}
+  .rm-seg button.on{background:var(--gold);color:#0b1f3a}
+  .rm-back{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold-d);font:600 14px 'Sarabun',sans-serif;cursor:pointer;flex:none}
+  .rm-scene{perspective:1100px;display:flex;justify-content:center;align-items:center;height:400px;overflow:hidden;background:#0b1f3a;border-radius:16px}
+  .rm-floor{position:relative;transform-style:preserve-3d;transition:transform .7s var(--ease)}
+  .b3{position:absolute;transform-style:preserve-3d;border:0;padding:0;margin:0;background:none;cursor:pointer}
+  .b3 .tp,.b3 .fr,.b3 .sd{position:absolute;box-sizing:border-box}
+  .b3 .tp{left:0;top:0;width:100%;height:100%;transform:translateZ(var(--h));display:flex;align-items:center;justify-content:center;font:700 9px 'Sarabun',sans-serif;border-radius:2px;text-align:center;line-height:1.1;overflow:hidden}
+  .b3 .fr{left:0;top:100%;width:100%;height:var(--h);transform-origin:top;transform:rotateX(90deg)}
+  .b3 .sd{left:100%;top:0;width:var(--h);height:100%;transform-origin:left;transform:rotateY(-90deg)}
+  .b3.hit .tp{animation:rmPulse 1.4s ease-in-out infinite}
+  @keyframes rmPulse{0%,100%{box-shadow:0 0 0 0 rgba(76,141,206,0)}50%{box-shadow:0 0 12px 4px rgba(76,141,206,.95)}}
+  .rm-note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+  @media (prefers-reduced-motion:reduce){.b3.hit .tp{animation:none}.rm-floor{transition:none}}
   .sm-moving .scell.e{animation:smBlink 1.4s ease-in-out infinite}
   @keyframes smBlink{50%{background:rgba(14,138,79,.28)}}
   .sm-bar{position:sticky;top:calc(-16px - env(safe-area-inset-top));z-index:3;margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--navy-royal);color:#fff;font-size:14px;display:grid;gap:8px;box-shadow:var(--shadow-up)}
@@ -1376,7 +1398,9 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
     <input id="sm-q" type="search" placeholder="ค้นหา P/N · ชื่อ · S/N · ช่อง (ช่องที่ตรงจะเรืองแสง)" autocomplete="off">
     <div class="sm-stats" id="sm-stats"></div>
     <div class="sm-legend"><span><i class="lg e"></i>ว่าง</span><span><i class="lg u"></i>มีของ</span><span><i class="lg d"></i>แน่น (3+)</span><span><i class="lg ox"></i>นอกผัง</span></div>
+    <div class="sm-tabs" id="sm-tabs"><button type="button" class="on" data-v="list">รายการ</button><button type="button" data-v="room">ห้อง 3D</button></div>
     <div class="sm-bar" id="sm-bar" hidden></div>
+    <div id="sm-room" hidden></div>
     <div id="sm-body"></div>
     <div id="sm-unp"></div>
     <div class="sm-admin">
@@ -2332,7 +2356,7 @@ function snWatch(id, getSeq){
   })();
 
   /* ---------- ผังที่จัดเก็บ (Shelf Map) ---------- */
-  var SM={data:null,sig:'',q:'',timer:null,open:false,cell:'',moving:null,dest:'',idx:{},ts:null};
+  var SM={data:null,sig:'',q:'',timer:null,open:false,cell:'',moving:null,dest:'',idx:{},ts:null,view:'list',cab:'',m3:'3d'};
   function smKey(s){ return String(s||'').toUpperCase().replace(/\s+/g,''); }
   function smStamp(){ var d=SM.ts; if(!d) return; var p=function(n){return n<10?'0'+n:n;}; $('sm-ts').textContent='อัปเดตล่าสุด '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' · อัตโนมัติทุก 1 นาที'; }
   function smLoad(manual){
@@ -2413,6 +2437,7 @@ function snWatch(id, getSeq){
       return '<div class="sc-it"><div class="n">'+esc(i.name)+'</div><div class="meta">'+esc(i.part)+(i.serial?' · S/N '+esc(i.serial):'')+' · '+fmtNum(i.qty)+' '+esc(i.unit)+'</div><div class="acts"><button type="button" class="btn sm" data-up="'+ix+'">กำหนดช่อง</button><button type="button" class="btn ghost sm" data-upe="'+ix+'">แก้ไข</button></div></div>';
     }).join('')+'</section>'):'';
     smBar();
+    smRoom();
   }
   function smLotOf(i,loc){ return { seq:i.seq, part:i.part, name:i.name, unit:i.unit, serial:i.serial, qty:i.qty, type:i.type, location:loc||'', kit:i.kit||'' }; }
   function smBar(){
@@ -2491,6 +2516,113 @@ function snWatch(id, getSeq){
   }
 
 
+
+
+  /* ---------- ผังห้อง / ตู้ 3D (ใช้ข้อมูลเดียวกับผังที่จัดเก็บ) ---------- */
+  var RM_LAY={'6':[4,1,38,40],'5':[4,43,38,40],'4':[4,85,38,40],'3':[4,127,38,40],'2':[4,169,38,40],'1':[4,211,38,40],
+    '7':[111,1,38,31],'8':[111,34,38,31],'9':[111,67,38,31],'10':[111,100,38,31],
+    '14':[151,1,38,31],'13':[151,34,38,31],'12':[151,67,38,31],'11':[151,100,38,31],
+    '15':[250,8,38,31],'16':[250,41,38,31],'17':[250,74,38,31],
+    '20':[340,9,38,31],'21':[340,43,38,31],'22':[340,77,38,31],'23':[340,111,38,31],'24':[340,145,38,31],
+    'A-F':[56,221,64,33],'26':[124,221,80,33]};
+  var RM_FIX=[['พัสดุ บนพื้น',246,112,56,78],['ชิ้นเก็บของ ส่งคืน',208,221,68,33]];
+  var RM_COL={e:['#2e9e6b','#227a52','#195c3d'],u:['#d4b36a','#a68a4f','#7d673a'],d:['#d97706','#a85c05','#7e4504'],h:['#4C8DCE','#3a6ea5','#2b5280'],n:['#56627a','#434d62','#363f51'],plank:['#b9c0ca','#8d96a3','#6d7686'],post:['#1f4fb0','#173d8c','#102c66'],tag:['#e6c77d','#b59a58','#8a7440'],box:['#a98458','#7d6140','#5e4930']};
+  function rmBay(o){
+    var c=RM_COL[o.k]||RM_COL.n;
+    return '<button type="button" class="b3'+(o.hit?' hit':'')+'"'+(o.attr||'')+' tabindex="'+(o.pick?0:-1)+'" aria-label="'+esc(o.aria||o.t||'')+'" style="left:'+o.x+'px;top:'+o.y+'px;width:'+o.w+'px;height:'+o.d+'px;--h:'+(o.h||0)+'px;'+(o.z?'transform:translateZ('+o.z+'px);':'')+'opacity:'+(o.op==null?1:o.op)+';pointer-events:'+(o.pick?'auto':'none')+'">'
+      +'<span class="fr" style="background:'+c[1]+'"></span><span class="sd" style="background:'+c[2]+'"></span>'
+      +'<span class="tp" style="background:'+c[0]+';color:'+((o.k==='e'||o.k==='n'||o.k==='post'||o.k==='box'||o.k==='h')?'#fff':'#0b1f3a')+(o.sel?';outline:2px solid #fff':'')+'">'+esc(o.t||'')+'</span></button>';
+  }
+  function rmCabs(){
+    var cabs={}, af=[];
+    ((SM.data&&SM.data.groups)||[]).forEach(function(g){
+      var m=g.kind==='shelf' && /^Shelf (\d+)$/.exec(g.name);
+      if(m) cabs[m[1]]=g.cells;
+      else if(g.kind==='dash' && /^[A-Za-z]\d*$/.test(g.name)) af=af.concat(g.cells);
+    });
+    return {cabs:cabs, af:af};
+  }
+  function rmStat(cells,q){ var u=0,h=0; cells.forEach(function(c){ if(c.items.length) u++; if(smHit(c,q)) h++; }); return {n:cells.length,u:u,h:h}; }
+  function smRoom(){
+    var box=$('sm-room'); if(SM.view!=='room'||!SM.data){ return; }
+    var q=SM.q.trim().toLowerCase(), D=rmCabs(), is3=SM.m3!=='2d', w=box.clientWidth||340, S=Math.min(1,(w-8)/380), out='', bays=[], fw=380, fh=260, tf='', note='';
+    if(SM.cab && !D.cabs[SM.cab]) SM.cab='';
+    if(!SM.cab){
+      var tot=0, hitCabs=[];
+      Object.keys(RM_LAY).forEach(function(id){
+        var L=RM_LAY[id], cells=id==='A-F'?D.af:(D.cabs[id]||[]), st=rmStat(cells,q), k=st.n===0?'n':(st.u===0?'e':'u');
+        if(q&&st.h){ k='h'; tot+=st.h; hitCabs.push(id); }
+        bays.push(rmBay({x:L[0],y:L[1],w:L[2]-2,d:L[3]-2,h:is3?26:0,k:k,t:id,hit:!!(q&&st.h),op:(q&&!st.h)?.35:1,pick:1,attr:' data-cab="'+esc(id)+'"',aria:'ตู้ '+id+' มี '+st.u+' จาก '+st.n+' ช่อง'}));
+      });
+      RM_FIX.forEach(function(r){ bays.push(rmBay({x:r[1],y:r[2],w:r[3]-2,d:r[4]-2,h:is3?3:0,k:'n',t:r[0],aria:r[0]})); });
+      tf=is3?'rotateX(50deg) rotateZ(-10deg) scale('+(S*1.0)+')':'scale('+(S*.96)+')';
+      out+='<div class="rm-bar"><div><b>ห้องพัสดุ</b><small>แตะตู้เพื่อดูชั้นและช่อง</small></div><div class="rm-seg"><button type="button" data-m="2d"'+(is3?'':' class="on"')+'>2D</button><button type="button" data-m="3d"'+(is3?' class="on"':'')+'>3D</button></div></div>';
+      note=q?('พบ '+tot+' ช่อง ในตู้ '+(hitCabs.join(', ')||'-')):'ตู้ทุกตู้สูงเท่ากัน สีตามสถานะ: เขียว = ว่าง · ทอง = มีของ · ฟ้า = ผลค้นหา · เทา = ไม่มีช่องในผัง';
+    } else {
+      var cells=D.cabs[SM.cab], st=rmStat(cells,q), by={}, mx={}, secs={}, ex=0;
+      cells.forEach(function(c){
+        var m=String(c.col).split('-'), s=Number(m[0]), b=m.length>1?Number(m[1]):0, r=String(c.row||'').toUpperCase();
+        if('ABCD'.indexOf(r)<0||r===''){ ex++; return; }
+        by[r+'|'+s+'|'+b]=c; secs[s]=1; if(b>(mx[r+'|'+s]||0)) mx[r+'|'+s]=b;
+      });
+      var sl=Object.keys(secs).map(Number).sort(function(a,b){return a-b;}); if(!sl.length) sl=[1,2,3];
+      var W=330, sw=(W-12)/sl.length, lv=['A','B','C','D'];
+      function kind(c){ if(smHit(c,q)) return 'h'; var n=c.items.length; return n===0?'e':(n>=3?'d':'u'); }
+      function cellBay(c,x,y,ww,dd,z,hh,t,box){
+        var k=kind(c), key=smKey(c.loc);
+        return rmBay({x:x,y:y,w:ww,d:dd,h:hh,z:z,k:(k==='u'&&box)?'box':k,t:t,hit:k==='h',op:(q&&k!=='h')?.4:1,pick:1,sel:SM.dest===key,attr:' data-k="'+esc(key)+'"',aria:'ช่อง '+c.loc+(c.items.length?' มี '+c.items.length+' รายการ':' ว่าง')});
+      }
+      bays.push(rmBay({x:-9,y:0,w:9,d:64,h:345,k:'post',aria:'เสา'}),rmBay({x:330,y:0,w:9,d:64,h:345,k:'post',aria:'เสา'}));
+      lv.forEach(function(r,li){
+        var z=li*86;
+        bays.push(rmBay({x:0,y:0,w:330,d:64,h:8,z:z,k:'plank',aria:'ชั้น '+r}));
+        bays.push(rmBay({x:-34,y:20,w:24,d:24,h:2,z:z,k:'tag',t:r,aria:'ชั้น '+r}));
+        sl.forEach(function(s,si){
+          var sx=6+si*sw, n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'];
+          if(pl && n===0){ bays.push(cellBay(pl,sx+3,6,sw-8,54,z+8,46,r+s,true)); return; }
+          if(pl){ bays.push(cellBay(pl,sx+2,6,sw-6,54,z+8,10,r+s,false)); }
+          if(n<1) return;
+          var cols=n===1?1:Math.ceil(n/2), bw=(sw-6)/cols;
+          for(var b=1;b<=n;b++){
+            var col=n===1?0:Math.floor((b-1)/2), up=n>1&&b%2===0, c=by[r+'|'+s+'|'+b];
+            var x=sx+3+col*bw, ww=bw-2;
+            if(!c){ bays.push(rmBay({x:x,y:up?2:10,w:ww,d:up?46:52,h:22,z:z+8+(up?22:0),k:'n',op:.25,aria:'ไม่มีช่องในผัง'})); continue; }
+            bays.push(cellBay(c,x,up?2:10,ww,up?46:52,z+8+(up?22:0),22,String(b),false));
+          }
+        });
+      });
+      fw=W; fh=64; tf='translateY('+Math.round(135*S)+'px) rotateX(66deg) rotateZ(-22deg) scale('+(S*.9)+')';
+      out+='<div class="rm-bar"><div><b>ตู้ '+esc(SM.cab)+'</b><small>มีของ '+st.u+' / '+st.n+' ช่อง · ชั้น D บน → A ล่าง</small></div><button type="button" class="rm-back" data-back="1">← กลับห้อง</button></div>';
+      note=(q?('พบ '+st.h+' ช่องในตู้นี้ · '):'')+'แตะกล่องเพื่อดูของข้างใน · เขียว = ว่าง · ทอง = มีของ · ส้ม = แน่น (3+) · ฟ้า = ผลค้นหา'+(ex?' · มี '+ex+' ช่องที่ไม่อยู่ในชั้น A–D (ดูในแท็บรายการ)':'');
+    }
+    out+='<div class="rm-scene"><div class="rm-floor" style="width:'+fw+'px;height:'+fh+'px;transform:'+tf+'">'+bays.join('')+'</div></div><div class="rm-note">'+esc(note)+'</div>';
+    box.innerHTML=out;
+  }
+  function smView(v){
+    SM.view=v;
+    $('sm-body').hidden=(v==='room'); $('sm-unp').hidden=(v==='room'); $('sm-room').hidden=(v!=='room');
+    Array.prototype.forEach.call($('sm-tabs').children,function(b){ b.classList.toggle('on',b.dataset.v===v); });
+    if(v==='room') smRoom();
+  }
+  function smPick(k){
+    if(SM.moving){
+      var c=SM.idx[k]; if(!c) return;
+      if(smKey(SM.moving.from)===k){ toast('อยู่ช่องนี้อยู่แล้ว'); return; }
+      SM.dest=k; smRender(); return;
+    }
+    SM.cell=k; smCell(); $('sc-bg').classList.add('on');
+  }
+  $('sm-tabs').addEventListener('click', function(e){ var b=e.target.closest('button'); if(b) smView(b.dataset.v); });
+  $('sm-room').addEventListener('click', function(e){
+    var m=e.target.closest('[data-m]'); if(m){ SM.m3=m.dataset.m; smRoom(); return; }
+    if(e.target.closest('[data-back]')){ SM.cab=''; smRoom(); return; }
+    var k=e.target.closest('[data-k]'); if(k){ smPick(k.dataset.k); return; }
+    var c=e.target.closest('[data-cab]'); if(!c) return;
+    var id=c.dataset.cab;
+    if(id==='A-F'){ toast('ตู้ A-F ดูในแท็บ "รายการ"'); smView('list'); return; }
+    if(!rmCabs().cabs[id]){ toast('ตู้ '+id+' ยังไม่มีช่องในผัง'); return; }
+    SM.cab=id; smRoom();
+  });
 
 
   /* ---------- รอเอกสาร TAI (เติม ราคา / COND / card ID ภายหลัง) ---------- */
@@ -2694,13 +2826,7 @@ function snWatch(id, getSeq){
   $('sm-q').addEventListener('input', function(){ SM.q=this.value; smRender(); });
   $('sm-body').addEventListener('click', function(e){
     var b=e.target.closest('.scell'); if(!b) return;
-    var k=b.dataset.k;
-    if(SM.moving){
-      var c=SM.idx[k]; if(!c) return;
-      if(smKey(SM.moving.from)===k){ toast('อยู่ช่องนี้อยู่แล้ว'); return; }
-      SM.dest=k; smRender(); return;
-    }
-    SM.cell=k; smCell(); $('sc-bg').classList.add('on');
+    smPick(b.dataset.k);
   });
   $('sm-bar').addEventListener('input', function(e){ if(e.target.id==='sm-qty' && SM.moving) SM.moving.qty=e.target.value; });
   $('sm-bar').addEventListener('click', function(e){
