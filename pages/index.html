@@ -538,8 +538,8 @@ main .ty-chem{border-left:5px solid var(--ty-chem)}main .ty-kit{border-left:5px 
   .b3 .sd{left:100%;top:0;width:var(--h);height:100%;transform-origin:left;transform:rotateY(-90deg)}
   .b3.hit .tp{animation:rmPulse 1.4s ease-in-out infinite}
   @keyframes rmPulse{0%,100%{box-shadow:0 0 0 0 rgba(76,141,206,0)}50%{box-shadow:0 0 12px 4px rgba(76,141,206,.95)}}
-  .cabw{background:linear-gradient(#f3f6fb,#dfe6f1);border-radius:16px;padding:14px 8px 18px;overflow:hidden}
-  .cab{position:relative;margin:0 auto;max-width:400px;padding:12px 18px 0 22px}
+  .cabw{background:linear-gradient(#f3f6fb,#dfe6f1);border-radius:16px;padding:14px 8px 18px;overflow-x:auto}
+  .cab{position:relative;margin:0 auto;max-width:560px;padding:12px 18px 0 22px}
   .cab::before,.cab::after{content:'';position:absolute;top:0;bottom:6px;width:16px;border-radius:3px;background:radial-gradient(circle at 50% 8px,rgba(0,0,0,.35) 0 2px,transparent 2.5px) 0 0/100% 22px,linear-gradient(90deg,#2a62d8,#1b46b0)}
   .cab::after{right:0;left:auto}
   .cab::before{left:5px}
@@ -2615,7 +2615,7 @@ function snWatch(id, getSeq){
             for(var b=1;b<=n;b++){
               var col=n===1?0:Math.floor((b-1)/2), up=n>1&&b%2===0, c=by[r+'|'+s+'|'+b], row=n===1?'1 / 3':(up?'1':'2');
               if(!c){ h+='<span class="cb none" style="grid-column:'+(col+1)+';grid-row:'+row+'"></span>'; continue; }
-              h+=bin(c,tc>6?String(b):no+r+s+'-'+b,false,row).replace('style="grid-row:'+row+'"','style="grid-column:'+(col+1)+';grid-row:'+row+'"');
+              h+=bin(c,no+r+s+'-'+b,false,row).replace('style="grid-row:'+row+'"','style="grid-column:'+(col+1)+';grid-row:'+row+'"');
             }
           }
           secH+='<div class="csec" style="flex:'+cw[s]+' 1 0;grid-template-columns:repeat('+cw[s]+',minmax(0,1fr))">'+h+'</div>';
@@ -2624,7 +2624,7 @@ function snWatch(id, getSeq){
         return '<div class="clv"><span class="crl">'+r+'</span><div class="csecs">'+secH+'</div><div class="cbd"><div class="cbl2">'+labH+'</div></div></div>';
       }).join('');
       out+='<div class="rm-bar"><div><b>ตู้ '+esc(no)+'</b><small>มีของ '+st.u+' / '+st.n+' ช่อง · ชั้น D บน → A ล่าง</small></div><button type="button" class="rm-back" data-back="1">← กลับห้อง</button></div>';
-      out+='<div class="cabw"><div class="cab"><span class="ctag">'+esc(no)+'</span><div class="ctop"></div>'+lvh+'<span class="cft l"></span><span class="cft r"></span></div></div>';
+      out+='<div class="cabw"><div class="cab" style="min-width:'+Math.max(0,tc*46+70)+'px"><span class="ctag">'+esc(no)+'</span><div class="ctop"></div>'+lvh+'<span class="cft l"></span><span class="cft r"></span></div></div>';
       note=(q?('พบ '+st.h+' ช่องในตู้นี้ · '):'')+'แตะกล่องเพื่อดูของข้างใน · ในกล่อง: เขียว = ว่าง · ทอง = มีของ · ส้ม = แน่น (3+) · ฟ้าเรืองแสง = ผลค้นหา'+(ex?' · มี '+ex+' ช่องที่ไม่อยู่ในชั้น A–D (ดูในแท็บรายการ)':'');
       box.innerHTML=out+'<div class="rm-note">'+esc(note)+'</div>'; return;
     }
