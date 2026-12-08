@@ -556,6 +556,9 @@ main .ty-chem{border-left:5px solid var(--ty-chem)}main .ty-kit{border-left:5px 
   .cb .cbl{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#fff;color:#1a2a50;font:800 11px 'Sarabun',sans-serif;padding:1px 6px;border-radius:5px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.35)}
   .cb .cbc{position:absolute;left:7px;top:5px;font:600 10px 'Sarabun',sans-serif;color:#e3ebff;line-height:1}
   .cb .cdt{position:absolute;right:7px;top:6px;width:8px;height:8px;border-radius:50%;background:#2fa36b;border:1px solid rgba(255,255,255,.65)}
+  .cb.e{background:linear-gradient(#3dbb83,#25915f 58%,#1c7650)}
+  .cb.e .cbo{border-bottom-color:rgba(190,255,220,.65)}
+  .cb.e .cdt{background:#fff}
   .cb.u .cdt{background:#d9a21b}.cb.d .cdt{background:#e8541a}
   .csec.t3 .cbc,.csec.t4 .cbc,.csec.cgrid .cbc{display:none}
   .csec.t3 .cbl,.csec.t4 .cbl,.csec.cgrid .cbl{font-size:9.5px;bottom:50%;transform:translate(-50%,50%);padding:0 4px}
@@ -571,6 +574,7 @@ main .ty-chem{border-left:5px solid var(--ty-chem)}main .ty-kit{border-left:5px 
   .cb.cbox .cbl{bottom:10px;font-size:12px}
   .cb.cbox.ct{background:linear-gradient(#c99b64,#a06f3c)}
   .cb.cbox.cs{background:linear-gradient(#66737f,#3f4a56)}
+  .cb.cbox.e{background:linear-gradient(#3dbb83,#25915f 58%,#1c7650)}
   .cb.cbox.cs::after{content:'';position:absolute;left:14%;right:14%;top:16%;height:36%;border:3px solid #aab4bf;border-radius:6px;background:#2a323b}
   .cbd{flex:none;height:8px;margin:0 -4px;background:#9ba7ba;border-radius:3px}
   .cbl2{flex:none;height:24px;margin:0 -4px;display:flex;gap:6px;background:rgba(255,255,255,.7);border-radius:0 0 4px 4px}
@@ -2565,7 +2569,7 @@ function snWatch(id, getSeq){
     '20':[340,9,38,31],'21':[340,43,38,31],'22':[340,77,38,31],'23':[340,111,38,31],'24':[340,145,38,31],
     'A-F':[56,221,64,33],'26':[124,221,80,33]};
   var RM_SPEC={'1':{per:{A:3}},'16':{per:{A:4}},'17':{per:{A:3}},'26':{lv:'AB',grid:3},'9':{lv:'ABC'},'8':{lv:'ABC',skip:['A3','B3']},'6':{lv:'ABC'},
-    '5':{lv:'ABC',per:{B:3,C:3}},'4':{lv:'ABC',per:{B:3,C:3}},'3':{lv:'ABC',per:{A:3,B:3,C:3}}};
+    '5':{lv:'ABC',per:{B:3,C:3}},'4':{lv:'ABC',per:{B:3,C:3}},'3':{lv:'ABC',per:{A:3,B:3,C:3}},'23':{sec:{C1:4}},'24':{sec:{C1:4}}};
   var RM_FIX=[['พัสดุ บนพื้น',246,112,56,78],['ชิ้นเก็บของ ส่งคืน',208,221,68,33]];
   var RM_COL={e:['#2e9e6b','#227a52','#195c3d'],u:['#d4b36a','#a68a4f','#7d673a'],d:['#d97706','#a85c05','#7e4504'],h:['#4C8DCE','#3a6ea5','#2b5280'],n:['#56627a','#434d62','#363f51'],plank:['#b9c0ca','#8d96a3','#6d7686'],post:['#1f4fb0','#173d8c','#102c66'],tag:['#e6c77d','#b59a58','#8a7440'],box:['#a98458','#7d6140','#5e4930']};
   function rmBay(o){
@@ -2631,15 +2635,15 @@ function snWatch(id, getSeq){
         } else {
           var tcl=0;
           sl.forEach(function(s){
-            var n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'], h='', Pn=P||2, rr=(n<=1?1:Math.min(n,Pn)), cols=(n===0?1:Math.ceil(n/Pn));
+            var n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'], h='', sq=(sp.sec&&sp.sec[r+s])||0, mrg=!!(sq&&pl&&n>0), N=n+(mrg?1:0), Pn=sq||P||2, rr=(N<=1?1:Math.min(N,Pn)), cols=(N===0?1:Math.ceil(N/Pn));
             if(pl && n===0){ h=bin(pl,no+r+s,true,'1 / -1',0,s===1?'ct':'cs'); }
             else {
-              if(pl) h+=bin(pl,no+r+s,true,'1 / -1',0,s===1?'ct':'cs');
-              for(var b=1;b<=n;b++){
-                var c=by[r+'|'+s+'|'+b], col, row;
-                if(n===1){ col=1; row='1 / -1'; } else { col=Math.floor((b-1)/Pn)+1; row=String(rr-((b-1)%Pn));}
+              if(pl&&!mrg) h+=bin(pl,no+r+s,true,'1 / -1',0,s===1?'ct':'cs');
+              for(var b=1;b<=N;b++){
+                var c=(b<=n)?by[r+'|'+s+'|'+b]:pl, lb=(b<=n)?no+r+s+'-'+b:no+r+s, col, row;
+                if(N===1){ col=1; row='1 / -1'; } else { col=Math.floor((b-1)/Pn)+1; row=String(rr-((b-1)%Pn));}
                 if(!c){ h+='<span class="cb none" style="grid-column:'+col+';grid-row:'+row+'"></span>'; continue; }
-                h+=bin(c,no+r+s+'-'+b,false,row,col);
+                h+=bin(c,lb,false,row,col);
               }
             }
             if(!pl && n===0){ secH+='<div class="csec" style="flex:1 1 0"></div>'; tcl+=1; labH+='<span style="flex:1 1 0"></span>'; return; }
