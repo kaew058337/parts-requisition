@@ -543,6 +543,7 @@ main .ty-chem{border-left:5px solid var(--ty-chem)}main .ty-kit{border-left:5px 
   .crl{position:absolute;left:-17px;top:30px;z-index:3;width:20px;height:22px;background:#fff;color:#1a2a50;font:800 13px 'Sarabun',sans-serif;display:grid;place-items:center;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
   .csecs{display:flex;gap:6px;align-items:stretch}
   .csec{display:grid;grid-template-rows:1fr 1fr;gap:2px;min-width:0;height:92px}
+  .csec.cgrid{display:grid;grid-template-rows:none;grid-auto-rows:44px;height:auto;flex:1 1 0}
   .cb{position:relative;border:0;padding:0;border-radius:3px 3px 2px 2px;cursor:pointer;min-width:0;background:linear-gradient(#2f61e0,#1d45bd);box-shadow:0 1px 0 rgba(0,0,0,.35);overflow:hidden}
   .cb .cbo{position:absolute;left:0;right:0;top:0;height:42%;background:#112b86;border-bottom:1px solid #4a7af0}
   .cb.u .cbo{background:linear-gradient(#b99a52,#8a6f33)}.cb.d .cbo{background:linear-gradient(#e08a1f,#a85c05)}.cb.e .cbo{background:#0f2574}
@@ -2550,6 +2551,8 @@ function snWatch(id, getSeq){
     '15':[250,8,38,31],'16':[250,41,38,31],'17':[250,74,38,31],
     '20':[340,9,38,31],'21':[340,43,38,31],'22':[340,77,38,31],'23':[340,111,38,31],'24':[340,145,38,31],
     'A-F':[56,221,64,33],'26':[124,221,80,33]};
+  var RM_SPEC={'1':{per:{A:3}},'16':{per:{A:4}},'17':{per:{A:3}},'26':{lv:'AB',grid:3},'9':{lv:'ABC'},'8':{lv:'ABC',skip:['A3','B3']},'6':{lv:'ABC'},
+    '5':{lv:'ABC',per:{B:3,C:3}},'4':{lv:'ABC',per:{B:3,C:3}},'3':{lv:'ABC',per:{A:3,B:3,C:3}}};
   var RM_FIX=[['พัสดุ บนพื้น',246,112,56,78],['ชิ้นเก็บของ ส่งคืน',208,221,68,33]];
   var RM_COL={e:['#2e9e6b','#227a52','#195c3d'],u:['#d4b36a','#a68a4f','#7d673a'],d:['#d97706','#a85c05','#7e4504'],h:['#4C8DCE','#3a6ea5','#2b5280'],n:['#56627a','#434d62','#363f51'],plank:['#b9c0ca','#8d96a3','#6d7686'],post:['#1f4fb0','#173d8c','#102c66'],tag:['#e6c77d','#b59a58','#8a7440'],box:['#a98458','#7d6140','#5e4930']};
   function rmBay(o){
@@ -2559,11 +2562,16 @@ function snWatch(id, getSeq){
       +'<span class="tp" style="background:'+c[0]+';color:'+((o.k==='e'||o.k==='n'||o.k==='post'||o.k==='box'||o.k==='h')?'#fff':'#0b1f3a')+(o.sel?';outline:2px solid #fff':'')+'">'+esc(o.t||'')+'</span></button>';
   }
   function rmCabs(){
-    var cabs={}, af=[];
+    var cabs={}, af=[], extra=[];
     ((SM.data&&SM.data.groups)||[]).forEach(function(g){
       var m=g.kind==='shelf' && /^Shelf (\d+)$/.exec(g.name);
-      if(m) cabs[m[1]]=g.cells;
+      if(m) cabs[m[1]]=g.cells.slice();
       else if(g.kind==='dash' && /^[A-Za-z]\d*$/.test(g.name)) af=af.concat(g.cells);
+      else { var d=g.kind==='dash' && /^(\d+)([A-Za-z])$/.exec(g.name); if(d) extra.push([String(Number(d[1])),d[2].toUpperCase(),g.cells]); }
+    });
+    extra.forEach(function(x){
+      cabs[x[0]]=cabs[x[0]]||[];
+      x[2].forEach(function(c){ var o={}; for(var k in c) o[k]=c[k]; o.row=x[1]; o.col=String(c.slot||''); cabs[x[0]].push(o); });
     });
     return {cabs:cabs, af:af};
   }
@@ -2584,38 +2592,52 @@ function snWatch(id, getSeq){
       out+='<div class="rm-bar"><div><b>ห้องพัสดุ</b><small>แตะตู้เพื่อดูชั้นและช่อง</small></div><div class="rm-seg"><button type="button" data-m="2d"'+(is3?'':' class="on"')+'>2D</button><button type="button" data-m="3d"'+(is3?' class="on"':'')+'>3D</button></div></div>';
       note=q?('พบ '+tot+' ช่อง ในตู้ '+(hitCabs.join(', ')||'-')):'ตู้ทุกตู้สูงเท่ากัน สีตามสถานะ: เขียว = ว่าง · ทอง = มีของ · ฟ้า = ผลค้นหา · เทา = ไม่มีช่องในผัง';
     } else {
-      var cells=D.cabs[SM.cab], st=rmStat(cells,q), by={}, mx={}, pn={}, secs={}, ex=0, no=SM.cab;
+      var cells=D.cabs[SM.cab], st=rmStat(cells,q), by={}, mx={}, secs={}, ex=0, no=SM.cab, sp=RM_SPEC[no]||{}, LV=(sp.lv||'ABCD'), gl={};
       cells.forEach(function(c){
         var m=String(c.col).split('-'), s=Number(m[0]), b=m.length>1?Number(m[1]):0, r=String(c.row||'').toUpperCase();
-        if(r===''||'ABCD'.indexOf(r)<0){ ex++; return; }
+        if(r===''||LV.indexOf(r)<0){ ex++; return; }
+        if(sp.skip && sp.skip.indexOf(r+s)>=0) return;
+        if(sp.grid){ (gl[r]=gl[r]||[]).push(c); return; }
         by[r+'|'+s+'|'+b]=c; secs[s]=1; if(b>(mx[r+'|'+s]||0)) mx[r+'|'+s]=b;
       });
       var sl=Object.keys(secs).map(Number).sort(function(a,b){return a-b;}); if(!sl.length) sl=[1,2,3];
-      var cw={}; sl.forEach(function(s){ var m=1; ['A','B','C','D'].forEach(function(r){ var n=mx[r+'|'+s]||0; var c=n>1?Math.ceil(n/2):1; if(c>m) m=c; }); cw[s]=m; });
-      var tc=0; sl.forEach(function(s){ tc+=cw[s]; });
       function kcls(c){ if(smHit(c,q)) return 'h'; var n=c.items.length; return n===0?'e':(n>=3?'d':'u'); }
-      function bin(c,lab,box,row){
+      function bin(c,lab,box,row,col){
         var k=kcls(c), n=c.items.length, key=smKey(c.loc);
-        return '<button type="button" class="cb '+(box?'cbox ':'')+k+(q&&k!=='h'?' dim':'')+(SM.dest===key?' dest':'')+'" data-k="'+esc(key)+'" style="grid-row:'+row+'" aria-label="ช่อง '+esc(c.loc)+(n?' มี '+n+' รายการ':' ว่าง')+'"><span class="cbo"></span><span class="cbl">'+esc(lab)+'</span>'+(n?'<em>'+n+'</em>':'')+'</button>';
+        return '<button type="button" class="cb '+(box?'cbox ':'')+k+(q&&k!=='h'?' dim':'')+(SM.dest===key?' dest':'')+'" data-k="'+esc(key)+'" style="'+(col?'grid-column:'+col+';':'')+'grid-row:'+row+'" aria-label="ช่อง '+esc(c.loc)+(n?' มี '+n+' รายการ':' ว่าง')+'"><span class="cbo"></span><span class="cbl">'+esc(lab)+'</span>'+(n?'<em>'+n+'</em>':'')+'</button>';
       }
-      var lvh=['D','C','B','A'].map(function(r){
-        var secH='', labH='';
-        sl.forEach(function(s){
-          var n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'], h='';
-          if(pl && n===0){ h=bin(pl,no+r+s,true,'1 / 3'); }
-          else {
-            if(pl) h+=bin(pl,no+r+s,true,'1 / 3');
-            for(var b=1;b<=n;b++){
-              var col=n===1?0:Math.floor((b-1)/2), up=n>1&&b%2===0, c=by[r+'|'+s+'|'+b], row=n===1?'1 / 3':(up?'1':'2');
-              if(!c){ h+='<span class="cb none" style="grid-column:'+(col+1)+';grid-row:'+row+'"></span>'; continue; }
-              h+=bin(c,no+r+s+'-'+b,false,row).replace('style="grid-row:'+row+'"','style="grid-column:'+(col+1)+';grid-row:'+row+'"');
+      var maxc=1;
+      var lvh=LV.split('').reverse().map(function(r){
+        var secH='', labH='', P=(sp.per&&sp.per[r])||0;
+        if(sp.grid){
+          var gc=(gl[r]||[]).slice().sort(function(a,b){ return (parseFloat(String(a.col).replace(/\D/g,''))||0)-(parseFloat(String(b.col).replace(/\D/g,''))||0); }), gh='';
+          gc.forEach(function(c){ gh+=bin(c,c.loc,false,'auto'); });
+          secH='<div class="csec cgrid" style="grid-template-columns:repeat('+sp.grid+',minmax(0,1fr))">'+gh+'</div>'; labH='<span style="flex:1 1 0">'+esc(no+r)+'</span>';
+          if(sp.grid>maxc) maxc=sp.grid;
+        } else {
+          var tcl=0;
+          sl.forEach(function(s){
+            var n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'], h='', one=(n>1&&P&&n<=P), cols=(n===0?1:(one?n:(n===1?1:Math.ceil(n/2))));
+            if(pl && n===0){ h=bin(pl,no+r+s,true,'1 / 3'); }
+            else {
+              if(pl) h+=bin(pl,no+r+s,true,'1 / 3');
+              for(var b=1;b<=n;b++){
+                var c=by[r+'|'+s+'|'+b], col, row;
+                if(n===1||one){ col=b; row='1 / 3'; } else { col=Math.floor((b-1)/2)+1; row=(b%2===0)?'1':'2'; }
+                if(!c){ h+='<span class="cb none" style="grid-column:'+col+';grid-row:'+row+'"></span>'; continue; }
+                h+=bin(c,no+r+s+'-'+b,false,row,col);
+              }
             }
-          }
-          secH+='<div class="csec" style="flex:'+cw[s]+' 1 0;grid-template-columns:repeat('+cw[s]+',minmax(0,1fr))">'+h+'</div>';
-          labH+='<span style="flex:'+cw[s]+' 1 0">'+esc(no+r+s)+'</span>';
-        });
+            if(!pl && n===0){ secH+='<div class="csec" style="flex:1 1 0"></div>'; tcl+=1; labH+='<span style="flex:1 1 0"></span>'; return; }
+            tcl+=cols;
+            secH+='<div class="csec" style="flex:'+cols+' 1 0;grid-template-columns:repeat('+cols+',minmax(0,1fr))">'+h+'</div>';
+            labH+='<span style="flex:'+cols+' 1 0">'+esc(no+r+s)+'</span>';
+          });
+          if(tcl>maxc) maxc=tcl;
+        }
         return '<div class="clv"><span class="crl">'+r+'</span><div class="csecs">'+secH+'</div><div class="cbd"><div class="cbl2">'+labH+'</div></div></div>';
       }).join('');
+      var tc=maxc;
       out+='<div class="rm-bar"><div><b>ตู้ '+esc(no)+'</b><small>มีของ '+st.u+' / '+st.n+' ช่อง · ชั้น D บน → A ล่าง</small></div><button type="button" class="rm-back" data-back="1">← กลับห้อง</button></div>';
       out+='<div class="cabw"><div class="cab" style="min-width:'+Math.max(0,tc*46+70)+'px"><span class="ctag">'+esc(no)+'</span><div class="ctop"></div>'+lvh+'<span class="cft l"></span><span class="cft r"></span></div></div>';
       note=(q?('พบ '+st.h+' ช่องในตู้นี้ · '):'')+'แตะกล่องเพื่อดูของข้างใน · ในกล่อง: เขียว = ว่าง · ทอง = มีของ · ส้ม = แน่น (3+) · ฟ้าเรืองแสง = ผลค้นหา'+(ex?' · มี '+ex+' ช่องที่ไม่อยู่ในชั้น A–D (ดูในแท็บรายการ)':'');
