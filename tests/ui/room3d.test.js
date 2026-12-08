@@ -22,7 +22,7 @@ module.exports = [
     t.ok((await page.innerText('#sm-room .rm-bar')).includes('ตู้ 10'));
     t.eq(await page.$$eval('#sm-room [data-k]', e => e.length), 5);
     await page.fill('#sm-q', 'switch'); await page.waitForTimeout(300);
-    t.eq(await page.$$eval('#sm-room [data-k].hit', e => e.map(x => x.dataset.k).join()), '10B1-1');
+    t.eq(await page.$$eval('#sm-room [data-k].h', e => e.map(x => x.dataset.k).join()), '10B1-1');
     await page.click('#sm-room [data-k="10B1-1"]', { force: true }); await page.waitForTimeout(300);
     t.ok((await page.innerText('#sc-body')).includes('SWITCH'));
     await page.evaluate(() => document.getElementById('sc-x').click());
