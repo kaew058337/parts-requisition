@@ -4440,6 +4440,10 @@ var QR=(function(){
         return;
       }
       $('fi-doc').innerHTML = list.map(function(r,i){ return '<option value="'+i+'">'+esc(r.docNo)+' · ค้างรับ '+fmtNum(r.remain)+' · เครื่อง '+esc(r.machine||'-')+'</option>'; }).join('') + '<option value="-1">ไม่มีใบเบิก (จ่ายตรงจากคลัง)</option>';
+      /* ล็อตที่ผ่านทางนี้คือพัสดุอิสระ (ยอดยกมา/รับก่อนเบิก/คืนเข้าคลัง) ไม่ได้รับเข้าจากใบเบิก → ค่าเริ่มต้น = จ่ายตรง ผู้ใช้เลือกใบเบิกเองได้ */
+      $('fi-doc').value='-1';
+      $('fi-warn').textContent='มีใบเบิกของพัสดุนี้ค้างรับอยู่ '+list.length+' ใบ แต่ล็อตนี้ไม่ได้รับเข้าจากใบเบิก จึงเลือก "จ่ายตรงจากคลัง" ให้ — ถ้าต้องการอ้างใบเบิก ให้เลือกเอง';
+      $('fi-warn').style.color='var(--muted)';
       fiPick();
     }).catch(function(err){ $('fi-warn').textContent=err.message; });
   }
