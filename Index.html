@@ -2650,9 +2650,8 @@ function snWatch(id, getSeq){
           });
           if(tcl>maxc) maxc=tcl;
         }
-        return '<div class="clv" style="--lh:'+(sp.grid?266:124)+'px"><span class="crl">'+r+'</span><div class="csecs">'+secH+'</div><div class="cbd"></div><div class="cbl2">'+labH+'</div></div>';
+        return '<div class="clv" style="--lh:'+124+'px"><span class="crl">'+r+'</span><div class="csecs">'+secH+'</div><div class="cbd"></div><div class="cbl2">'+labH+'</div></div>';
       }).join('');
-      if(!sp.grid){ for(var pi=LV.length;pi<4;pi++) lvh='<div class="clv" style="--lh:124px"><div class="csecs"></div><div class="cbd"></div><div class="cbl2"></div></div>'+lvh; }
       var tc=maxc;
       out+='<div class="rm-bar"><div><b>ตู้ '+esc(no)+'</b><small>มีของ '+st.u+' / '+st.n+' ช่อง · ชั้น D บน → A ล่าง</small></div><button type="button" class="rm-back" data-back="1">← กลับห้อง</button></div>';
       out+='<div class="cabw"><div class="cab" style="min-width:'+Math.max(0,tc*46+70)+'px"><span class="ctag">'+esc(no)+'</span><div class="ctop"></div>'+lvh+'<span class="cft l"></span><span class="cft r"></span></div></div>';
