@@ -2569,7 +2569,7 @@ function snWatch(id, getSeq){
     '20':[340,9,38,31],'21':[340,43,38,31],'22':[340,77,38,31],'23':[340,111,38,31],'24':[340,145,38,31],
     'A-F':[56,221,64,33],'26':[124,221,80,33]};
   var RM_SPEC={'1':{per:{A:3}},'16':{per:{A:4}},'17':{per:{A:3}},'26':{lv:'AB',grid:3},'9':{lv:'ABC'},'8':{lv:'ABC',skip:['A3','B3']},'6':{lv:'ABC'},
-    '5':{lv:'ABC',per:{B:3,C:3}},'4':{lv:'ABC',per:{B:3,C:3}},'3':{lv:'ABC',per:{A:3,B:3,C:3}},'20':{lv:'ABC'},'21':{lv:'ABC'},'22':{lv:'ABC'},'23':{lv:'ABC',like:'24',sec:{C1:4}},'24':{lv:'ABC',sec:{C1:4}}};
+    '5':{lv:'ABC',per:{B:3,C:3}},'4':{lv:'ABC',per:{B:3,C:3}},'3':{lv:'ABC',per:{A:3,B:3,C:3}},'20':{lv:'ABC'},'21':{lv:'ABC'},'22':{lv:'ABC'},'23':{lv:'ABC',like:'24',side:{C1:3}},'24':{lv:'ABC',sec:{C1:4}}};
   var RM_FIX=[['พัสดุ บนพื้น',246,112,56,78],['ชิ้นเก็บของ ส่งคืน',208,221,68,33]];
   var RM_COL={e:['#2e9e6b','#227a52','#195c3d'],u:['#d4b36a','#a68a4f','#7d673a'],d:['#d97706','#a85c05','#7e4504'],h:['#4C8DCE','#3a6ea5','#2b5280'],n:['#56627a','#434d62','#363f51'],plank:['#b9c0ca','#8d96a3','#6d7686'],post:['#1f4fb0','#173d8c','#102c66'],tag:['#e6c77d','#b59a58','#8a7440'],box:['#a98458','#7d6140','#5e4930']};
   function rmBay(o){
@@ -2639,13 +2639,14 @@ function snWatch(id, getSeq){
         } else {
           var tcl=0;
           sl.forEach(function(s){
-            var n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'], h='', sq=(sp.sec&&sp.sec[r+s])||0, mrg=!!(sq&&pl&&n>0), N=n+(mrg?1:0), Pn=sq||P||2, rr=(N<=1?1:Math.min(N,Pn)), cols=(N===0?1:Math.ceil(N/Pn));
+            var n=mx[r+'|'+s]||0, pl=by[r+'|'+s+'|0'], h='', sq=(sp.sec&&sp.sec[r+s])||0, mrg=!!(sq&&pl&&n>0), N=n+(mrg?1:0), Pn=sq||P||2, rr=(N<=1?1:Math.min(N,Pn)), cols=(N===0?1:Math.ceil(N/Pn)), sd=(sp.side&&sp.side[r+s])||0, sdm=!!(sd&&pl&&n>0);
+            if(sdm){ Pn=sd; rr=Math.min(n,Pn); cols=1+Math.ceil(n/Pn); }
             if(pl && n===0){ h=bin(pl,no+r+s,true,'1 / -1',0,s===1?'ct':'cs'); }
             else {
-              if(pl&&!mrg) h+=bin(pl,no+r+s,true,'1 / -1',0,s===1?'ct':'cs');
+              if(sdm) h+=bin(pl,no+r+s,false,'1 / -1',1); else if(pl&&!mrg) h+=bin(pl,no+r+s,true,'1 / -1',0,s===1?'ct':'cs');
               for(var b=1;b<=N;b++){
                 var c=(b<=n)?by[r+'|'+s+'|'+b]:pl, lb=(b<=n)?no+r+s+'-'+b:no+r+s, col, row;
-                if(N===1){ col=1; row='1 / -1'; } else { col=Math.floor((b-1)/Pn)+1; row=String(rr-((b-1)%Pn));}
+                if(N===1){ col=1; row='1 / -1'; } else { col=Math.floor((b-1)/Pn)+1+(sdm?1:0); row=String(rr-((b-1)%Pn));}
                 if(!c){ h+='<span class="cb none" style="grid-column:'+col+';grid-row:'+row+'"></span>'; continue; }
                 h+=bin(c,lb,false,row,col);
               }
