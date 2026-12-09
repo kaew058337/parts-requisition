@@ -2418,7 +2418,7 @@ function snWatch(id, getSeq){
   function smRender(){
     var d=SM.data; if(!d) return;
     var q=SM.q.trim().toLowerCase(), st=d.stats, hits=0;
-    SM.idx={};
+    SM.idx={}; d.groups.forEach(function(g){ g.cells.forEach(function(c){ SM.idx[smKey(c.loc)]=c; }); });
     $('sm-stats').innerHTML='ช่องทั้งหมด <b>'+fmtNum(st.cells)+'</b> · ว่าง <b>'+fmtNum(st.empty)+'</b> · มีของ <b>'+fmtNum(st.used)+'</b>'+(st.unplaced?' · <span style="color:var(--warn)">ยังไม่กำหนดช่อง '+fmtNum(st.unplaced)+'</span>':'');
     function cellHtml(c){
       var k=smKey(c.loc); SM.idx[k]=c;
@@ -2432,8 +2432,11 @@ function snWatch(id, getSeq){
     }
     function binShelf(cs,gname){
       var no=(gname.match(/\d+/)||[''])[0], by={}, rows={}, secs={}, mb=0, smax={};
+      var plain={}, hasB={};
+      cs.forEach(function(c){ if(c.col.indexOf('-')>0) hasB[c.row+'-'+Number(c.col.split('-')[0])]=1; });
       cs.forEach(function(c){
         var m=c.col.split('-'), r=c.row, s=Number(m[0]), b=m.length>1?Number(m[1]):1;
+        if(m.length===1 && hasB[r+'-'+s]){ plain[r+'-'+s]=c; rows[r]=1; secs[s]=1; return; }
         (by[r]=by[r]||{})[s+'-'+b]=c; rows[r]=1; secs[s]=1; if(b>mb) mb=b; if(b>(smax[r+'-'+s]||0)) smax[r+'-'+s]=b;
       });
       var rl=Object.keys(rows).sort(function(a,b){return a<b?1:-1;}), sl=Object.keys(secs).map(Number).sort(function(a,b){return a-b;});
@@ -2446,7 +2449,8 @@ function snWatch(id, getSeq){
             if(!c){ cellsH+='<span class="bcell none"></span>'; continue; }
             var ch=cellHtml(c); cellsH+=ch.html('', true);
           }
-          return '<div class="bsec"><div class="bst" style="grid-template-columns:repeat('+ns+',minmax(0,1fr))">'+cellsH+'</div><div class="bplank">'+esc(no+r+s)+'</div></div>';
+          var pc=plain[r+'-'+s], pH=pc?'<div class="bst" style="grid-template-columns:1fr;margin-bottom:4px">'+cellHtml(pc).html('',true)+'</div>':'';
+          return '<div class="bsec">'+pH+'<div class="bst" style="grid-template-columns:repeat('+ns+',minmax(0,1fr))">'+cellsH+'</div><div class="bplank">'+esc(no+r+s)+'</div></div>';
         }).join('')+'</div></div>';
       }).join('')+'</div>';
     }
