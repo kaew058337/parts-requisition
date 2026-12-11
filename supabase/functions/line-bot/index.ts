@@ -216,9 +216,19 @@ async function onEvent(ev: any) {
   }
   if (ev.type === "message" && ev.message?.type === "file") return handleFile(ev);
   if (ev.type !== "message" || ev.message?.type !== "text") return;
-  if (src.type && src.type !== "user") return;                // ตอบเฉพาะแชทส่วนตัว
-  const text = String(ev.message.text ?? "").trim(), uid = src.userId ?? "";
+  const isGroup = !!(src.type && src.type !== "user");
+  let text = String(ev.message.text ?? "").trim(); const uid = src.userId ?? "";
   if (!text) return;
+  // ในกลุ่ม: ตอบเฉพาะข้อความที่ขึ้นต้นด้วย "เช็ค <P/N · ชื่อ · S/N>" (ใครในกลุ่มก็ใช้ได้) ข้อความคุยทั่วไปไม่ตอบ
+  if (isGroup) {
+    const m = text.match(/^เช็ค\s*(.+)$/s);
+    const q = m ? m[1].trim() : "";
+    if (!q || !/[A-Za-z0-9]/.test(q)) return;                // ไม่มี P/N / ชื่ออังกฤษ / S/N → ถือเป็นคุยกันปกติ
+    let msg: string;
+    try { msg = await rpc("fn_line_search_text", { q }); } catch (e) { msg = "⚠️ ค้นหาไม่สำเร็จ: " + (e as Error).message; }
+    return reply(ev.replyToken, msg);
+  }
+  { const m2 = text.match(/^เช็ค\s*(.+)$/s); if (m2 && /[A-Za-z0-9]/.test(m2[1])) text = m2[1].trim(); }   // แชทส่วนตัว: พิมพ์ "เช็ค ..." ได้เหมือนกัน
   if (/^\/id$/i.test(text)) return reply(ev.replyToken, "รหัสไลน์ของคุณ:\n" + uid + "\n\nส่งรหัสนี้ให้ผู้ดูแลระบบเพื่อเพิ่มสิทธิ์ค้นหา");
   const allow = (await getSet("line_search_users")).split(",").map((x) => x.trim()).filter(Boolean);
   if (!uid || !allow.includes(uid)) return reply(ev.replyToken, "ยังไม่ได้รับสิทธิ์ค้นหา\nพิมพ์ /id เพื่อรับรหัสของคุณ แล้วส่งให้ผู้ดูแลระบบ");
@@ -235,7 +245,7 @@ Deno.serve(async (req) => {
       if (!CRON || req.headers.get("x-cron-key") !== CRON) return new Response("forbidden", { status: 403 });
       if (job === "status") {
         return Response.json({ secret: !!SECRET, secretLen: SECRET.length, token: !!TOKEN, tokenLen: TOKEN.length, target: !!(await getSet("line_target")), lastGroup: await getSet("line_last_group"),
-          users: (await getSet("line_search_users")).split(",").filter(Boolean).length });
+          users: (await getSet("line_search_users")).split(",").filter(Boolean).length, site: await getSet("site_url") });
       }
       const to = await getSet("line_target");
       if (!TOKEN || !to) return Response.json({ sent: false, why: "ยังไม่ได้ตั้ง LINE_CHANNEL_TOKEN หรือยังไม่มีกลุ่มปลายทาง" }, { status: 200 });
