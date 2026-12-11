@@ -22,7 +22,7 @@
 | Service worker | `pages/sw.js` (network-first, cache ชื่อ = `V`) — **เพิ่มเลข `V` ทุกครั้งที่ push** (ตอนนี้ v137 → ครั้งต่อไป v138) |
 | Database | Supabase Postgres โปรเจกต์ "Kaew" (ref `uledkoviboyewqjfowqx`) ฟังก์ชัน `rpc_*` แบบ `SECURITY DEFINER` + grant ให้ `anon` |
 | เรียก RPC | `run('camelName',[args])` → `/rest/v1/rpc/snake_name` · RPC แบบ jsonb ส่ง `{p: args[0]}` · RPC ไม่มี arg ต้องใส่ใน `SUPA_NOARG` · แบบ positional อยู่ใน `SUPA_ARGS` |
-| เอกสาร SQL | `supabase/NNN_*.sql` (ล่าสุด **033_ccheck.sql**) — **ทุกไฟล์ถูก apply บนฐานข้อมูลจริงแล้ว** |
+| เอกสาร SQL | `supabase/NNN_*.sql` (ล่าสุด **034_line_daily_v2.sql**) — **ทุกไฟล์ถูก apply บนฐานข้อมูลจริงแล้ว** |
 | LINE bot | `supabase/functions/line-bot` (Edge Function), ดู `LINE_BOT.md` |
 | ของเก่า | `Code.gs`, `appsscript.json`, `backup/` = ระบบ Google Sheet เดิม (ย้ายมา Supabase แล้ว) |
 | Config หน้าเว็บ | `pages/config.js` (URL + anon key ของ Supabase ซึ่งเป็นคีย์สาธารณะอยู่แล้ว) |
@@ -110,3 +110,5 @@
 - v138: แก้บั๊กช่องธรรมดา (เช่น 24C1) ชนกับช่อง bin -1 (24C1-1) ใน binShelf → 24C1 หายจากแท็บรายการ/idx ทำให้แตะแล้วไม่ขึ้นเนื้อหาของตัวเอง. ตอนนี้ smRender ลง SM.idx ครบทุกช่อง และแสดงช่องธรรมดาเป็นแถบเหนือ bin. เทสต์ tests/ui/shelfplain.test.js
 
 - v139: หน้า "จ่ายจากคลัง" (openFromLot — ล็อตอิสระ: ยอดยกมา/รับก่อนเบิก/คืนเข้าคลัง/เคมี) ค่าเริ่มต้นช่อง "ใบเบิกที่ใช้อ้างอิง" = "ไม่มีใบเบิก (จ่ายตรงจากคลัง)" เสมอ (เดิมเลือกใบเบิกค้างรับใบแรกของ P/N เดียวกัน ทำให้จ่ายยอดยกมาไปหัก/ปิดใบเบิกที่เพิ่งทำ) พร้อมข้อความเตือนจำนวนใบค้างรับ. ล็อตที่รับเข้าจากใบเบิก (issRow) ใช้ openIssue เหมือนเดิม ไม่กระทบ. เทสต์ใน tests/ui/issue-default.test.js
+
+- 034 (DB อย่างเดียว ไม่แตะแอป): รายงานไลน์ประจำวันจัดรูปแบบใหม่ + เพิ่มส่วน "📦 พัสดุที่รับวันนี้" + แสดง "ข้อขัดข้อง" (requisitions.issue_text) ในรายการ TCI/AOG/รับวันนี้. ฟังก์ชันใหม่ `fn_line_digest2(today, mode)` mode = urgent | daily | full; `fn_line_digest` และ `fn_line_daily2` เรียกต่อ. ส่งทุกวันทำงาน = TCI พรุ่งนี้ + AOG + รับวันนี้ (full ใช้ตอนทดสอบ เพิ่มสถานะ TCI รายเดือน). ส่วน 4 ไม่ส่งรายวัน
