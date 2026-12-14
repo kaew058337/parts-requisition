@@ -281,7 +281,9 @@ async function onEvent(ev: any) {
   // ในกลุ่ม: ตอบเฉพาะข้อความที่ขึ้นต้นด้วย "เช็ค <P/N · ชื่อ · S/N>" (ใครในกลุ่มก็ใช้ได้) ข้อความคุยทั่วไปไม่ตอบ
   if (isGroup) {
     const m = text.match(/^เช็ค\s*(.+)$/s);
-    const q = m ? m[1].trim() : "";
+    // พิมพ์ P/N ล้วนๆ (คำเดียว ≥5 ตัว มีตัวเลข และมีตัวอักษรหรือขีดแบบ 12345-67) ค้นได้โดยไม่ต้องมี "เช็ค" ; ค้นด้วยชื่อต้องมี "เช็ค"
+    const bare = /^[A-Za-z0-9][A-Za-z0-9\-\/.]{4,}$/.test(text) && /\d/.test(text) && (/[A-Za-z]/.test(text) || /^\d{4,}-\d+$/.test(text));
+    const q = m ? m[1].trim() : bare ? text : "";
     if (!q || !/[A-Za-z0-9]/.test(q)) return;                // ไม่มี P/N / ชื่ออังกฤษ / S/N → ถือเป็นคุยกันปกติ
     let msg: string;
     try { msg = await rpc("fn_line_search_text", { q }); } catch (e) { msg = "⚠️ ค้นหาไม่สำเร็จ: " + (e as Error).message; }
