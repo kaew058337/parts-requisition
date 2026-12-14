@@ -1,5 +1,6 @@
 // บอตไลน์ (Supabase Edge Function) — แทนส่วนไลน์ใน Code.gs
 //  - POST จากไลน์ (webhook, ตรวจลายเซ็น x-line-signature): จดรหัสกลุ่ม, แชทส่วนตัว: /id และค้นหาพัสดุ
+//  - รูปภาพ: อ่านด้วย Cloudflare Workers AI (CF_ACCOUNT_ID, CF_AI_TOKEN) แล้วค้น P/N — กลุ่มหลัก: ตอบเมื่อพบเท่านั้น · แชทส่วนตัว: ตอบเสมอ
 //  - ?job=daily  (เรียกโดย pg_cron ตอน 16:10, ต้องมี header x-cron-key): ส่งสรุป/แจ้งด่วนเข้ากลุ่ม
 //  - ?job=test   (x-cron-key): ส่งสรุปเต็มเข้ากลุ่มทันที (ทดสอบ)   ?job=status : ดูสถานะการตั้งค่า
 // Secrets: LINE_CHANNEL_SECRET, LINE_CHANNEL_TOKEN ; รหัสเรียกงานตั้งเวลาอยู่ในตาราง app_settings (cron_key)  (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY มีให้อัตโนมัติ)
@@ -203,6 +204,60 @@ async function handleFile(ev: any) {
   await reply(ev.replyToken, msg);
 }
 
+// ---------- อ่านรูปอัตโนมัติ (Cloudflare Workers AI) → ค้น P/N / S/N ที่อ่านได้ในระบบ ----------
+const CF_ACC = (Deno.env.get("CF_ACCOUNT_ID") ?? "").trim(), CF_TOK = (Deno.env.get("CF_AI_TOKEN") ?? "").trim();
+const VMODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+const VPROMPT = "This is a photo or screenshot related to aircraft parts (catalog page, part tag, label, or chat text). Extract every part number (P/N), serial number (S/N) and part name visible. Output ONLY a JSON array of strings, e.g. [\"51533-172\",\"G6669\"]. Copy characters exactly. If none, output [].";
+function b64(buf: Uint8Array): string { let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); }
+async function cfRun(body: unknown) {
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACC}/ai/run/${VMODEL}`, { method: "POST", headers: { Authorization: "Bearer " + CF_TOK, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) as any };
+}
+async function readImage(dataUrl: string): Promise<string[]> {
+  const body = { messages: [{ role: "user", content: [{ type: "text", text: VPROMPT }, { type: "image_url", image_url: { url: dataUrl } }] }], max_tokens: 400 };
+  let r = await cfRun(body);
+  if (!r.ok && JSON.stringify(r.j).includes("5016")) {                    // ต้องกดยอมรับสัญญาอนุญาตโมเดลครั้งแรก
+    await cfRun({ prompt: "agree" }); r = await cfRun(body);
+  }
+  if (!r.ok) throw new Error("AI " + r.status + ": " + JSON.stringify(r.j?.errors ?? r.j).slice(0, 150));
+  const raw = r.j?.result?.response; const txt = typeof raw === "string" ? raw : JSON.stringify(raw ?? "");
+  let arr: string[] = [];
+  const m = txt.match(/\[[\s\S]*\]/);
+  if (m) { try { const a = JSON.parse(m[0]); if (Array.isArray(a)) arr = a.map((x) => String(x)); } catch (_) { /* ใช้ regex ต่อ */ } }
+  if (!arr.length) arr = txt.match(/[A-Za-z0-9][A-Za-z0-9\-\/.]{4,}/g) ?? [];
+  return arr.map((x) => x.trim()).filter((x) => /\d/.test(x)).slice(0, 12);
+}
+async function handleImage(ev: any) {
+  const src = ev.source ?? {}, gid = src.groupId || src.roomId || "", isGroup = !!(src.type && src.type !== "user"), uid = src.userId ?? "", m = ev.message;
+  if (isGroup) { const target = await getSet("line_target"); if (!target || gid !== target) return; }     // กลุ่ม: เฉพาะกลุ่มหลัก
+  else {
+    const allow = (await getSet("line_search_users")).split(",").map((x) => x.trim()).filter(Boolean);
+    if (!uid || !allow.includes(uid)) return reply(ev.replyToken, "ยังไม่ได้รับสิทธิ์ค้นหา\nพิมพ์ /id เพื่อรับรหัสของคุณ แล้วส่งให้ผู้ดูแลระบบ");
+  }
+  const seen = (await getSet("line_seen_img")).split(",");
+  if (seen.includes(m.id)) return;
+  await setSet("line_seen_img", seen.concat([m.id]).slice(-30).join(","));
+  const say = (t: string) => (isGroup ? Promise.resolve() : reply(ev.replyToken, t));       // กลุ่ม: เงียบถ้าไม่เจอ/ผิดพลาด
+  if (!CF_ACC || !CF_TOK) { await setSet("line_last_image", new Date().toISOString() + " · ยังไม่ได้ตั้ง CF secrets"); return say("ยังไม่ได้ตั้งค่าระบบอ่านรูป"); }
+  try {
+    const dl = await fetch(`https://api-data.line.me/v2/bot/message/${m.id}/content`, { headers: { Authorization: "Bearer " + TOKEN } });
+    if (!dl.ok) throw new Error("ดาวน์โหลดรูปไม่ได้ (" + dl.status + ")");
+    const buf = new Uint8Array(await dl.arrayBuffer());
+    if (buf.length > 4 * 1024 * 1024) throw new Error("รูปใหญ่เกินไป");
+    const toks = await readImage("data:" + (dl.headers.get("content-type") || "image/jpeg") + ";base64," + b64(buf));
+    await setSet("line_last_image", `${new Date().toISOString()} · อ่านได้ ${toks.length}: ${toks.join(" | ").slice(0, 300)}`);
+    if (!toks.length) return say("📷 อ่านรูปแล้ว แต่ไม่พบเลข P/N หรือ S/N ในรูป");
+    const r = await rpc("fn_line_search_image", { tokens: toks });
+    if (r.matched > 0) return reply(ev.replyToken, "📷 อ่านจากรูป: " + toks.slice(0, 6).join(", ") + "\n\n" + r.text);
+    return say("📷 อ่านได้: " + toks.slice(0, 6).join(", ") + "\nแต่ไม่พบในระบบ");
+  } catch (e) {
+    const em = (e as Error).message;
+    await setSet("line_last_image", `${new Date().toISOString()} · ผิดพลาด: ${em}`.slice(0, 400));
+    await log("อ่านรูป", "ไม่สำเร็จ: " + em);
+    return say("⚠️ อ่านรูปไม่สำเร็จ: " + em);
+  }
+}
+
 async function weeklyLink(): Promise<string> {
   const site = (await getSet("site_url")).replace(/\/$/, "");
   return site ? `\n\nดูรายงานฉบับเต็ม (พิมพ์/บันทึกเป็น PDF ได้): ${site}/weekly.html` : "";
@@ -215,6 +270,7 @@ async function onEvent(ev: any) {
     if (!(await getSet("line_target"))) await setSet("line_target", gid);   // ยังไม่เคยตั้งกลุ่มปลายทาง: ใช้กลุ่มแรกที่บอตเห็น
   }
   if (ev.type === "message" && ev.message?.type === "file") return handleFile(ev);
+  if (ev.type === "message" && ev.message?.type === "image") return handleImage(ev);
   if (ev.type !== "message" || ev.message?.type !== "text") return;
   const isGroup = !!(src.type && src.type !== "user");
   let text = String(ev.message.text ?? "").trim(); const uid = src.userId ?? "";
@@ -244,7 +300,7 @@ Deno.serve(async (req) => {
       const CRON = await getSet("cron_key");
       if (!CRON || req.headers.get("x-cron-key") !== CRON) return new Response("forbidden", { status: 403 });
       if (job === "status") {
-        return Response.json({ secret: !!SECRET, secretLen: SECRET.length, token: !!TOKEN, tokenLen: TOKEN.length, target: !!(await getSet("line_target")), lastGroup: await getSet("line_last_group"),
+        return Response.json({ secret: !!SECRET, secretLen: SECRET.length, token: !!TOKEN, tokenLen: TOKEN.length, cfAi: !!(CF_ACC && CF_TOK), target: !!(await getSet("line_target")), lastGroup: await getSet("line_last_group"),
           users: (await getSet("line_search_users")).split(",").filter(Boolean).length, site: await getSet("site_url") });
       }
       const to = await getSet("line_target");
