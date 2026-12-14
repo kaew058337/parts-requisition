@@ -32,10 +32,8 @@ begin
     L := L || ('🚨 ใบเบิก AOG ค้างรับ · ' || n || ' รายการ');
     for x in select v.*, coalesce(q.issue_text,'') issue, fn_tai_obj(q, null) tai from v_req_status v join requisitions q on q.seq = v.seq
              where v.urgency = 'AOG' and v.pay_date is null and v.remain > 0 order by v.due nulls last, v.seq limit lim loop
-      L := L || ('▪ ' || coalesce(nullif(x.part_no,''),'-') || ' ' || x.name);
-      L := L || ('    ใบเบิก ' || x.doc_no || case when x.machine <> '' then ' · เครื่อง ' || x.machine else '' end || ' · ค้าง ' || x.remain
+      L := L || ('▪ ใบเบิก ' || x.doc_no || case when x.machine <> '' then ' · เครื่อง ' || x.machine else '' end || ' · ค้าง ' || x.remain
         || case when x.due is null then '' when x.due < today then ' · เลยกำหนด ' || (today - x.due) || ' วัน' else ' · กำหนด ' || fn_ld(x.due) end);
-      if btrim(x.issue) <> '' then L := L || ('    ข้อขัดข้อง: ' || fn_line_clip(x.issue, 60)); end if;
       if coalesce(x.tai->>'label','') <> '' then L := L || ('    TAI: ' || (x.tai->>'label')); end if;
     end loop;
     if n > lim then L := L || ('…และอีก ' || (n - lim) || ' รายการ (ดูในแอป)'); end if;
