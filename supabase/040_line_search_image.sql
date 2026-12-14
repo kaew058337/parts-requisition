@@ -18,3 +18,4 @@ begin
   return jsonb_build_object('text', array_to_string(out, E'\n\n'), 'matched', cardinality(out), 'tried', cnt);
 end $$;
 revoke all on function fn_line_search_image(text[]) from public, anon, authenticated;
+grant execute on function fn_line_search_image(text[]) to service_role;
