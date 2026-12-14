@@ -206,23 +206,26 @@ async function handleFile(ev: any) {
 
 // ---------- อ่านรูปอัตโนมัติ (Cloudflare Workers AI) → ค้น P/N / S/N ที่อ่านได้ในระบบ ----------
 const CF_ACC = (Deno.env.get("CF_ACCOUNT_ID") ?? "").trim(), CF_TOK = (Deno.env.get("CF_AI_TOKEN") ?? "").trim();
-const VMODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
-const VPROMPT = "This is a photo or screenshot related to aircraft parts (catalog page, part tag, label, or chat text). Extract every part number (P/N), serial number (S/N) and part name visible. Output ONLY a JSON array of strings, e.g. [\"51533-172\",\"G6669\"]. Copy characters exactly. If none, output [].";
+const VMODEL_DEFAULT = "@cf/meta/llama-4-scout-17b-16e-instruct";   // เปลี่ยนได้ที่ app_settings.line_vision_model โดยไม่ต้อง deploy ใหม่
+const VPROMPT = "This is a screenshot or photo from an aircraft illustrated parts catalog (IPC), a part tag, or a chat. Find part numbers (P/N) and serial numbers (S/N). Part numbers are alphanumeric codes, often with hyphens, e.g. 10800SB1-12, 44431-103-0, MS3476W22-55BN, G6669. IGNORE item numbers, column headers (like 1234567), quantities, dates, the word REF, and the numeric codes in the right-hand columns (vendor/effectivity codes). If a row is highlighted (yellow or boxed in red), put ONLY that row's part number(s) in \"highlighted\". Output ONLY JSON like {\"highlighted\":[\"10800SB1-12\"],\"others\":[\"44431-103-0\"]}. Copy characters exactly. If none, output {\"highlighted\":[],\"others\":[]}.";
 function b64(buf: Uint8Array): string { let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); }
-async function cfRun(body: unknown) {
-  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACC}/ai/run/${VMODEL}`, { method: "POST", headers: { Authorization: "Bearer " + CF_TOK, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function cfRun(model: string, body: unknown) {
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACC}/ai/run/${model}`, { method: "POST", headers: { Authorization: "Bearer " + CF_TOK, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) as any };
 }
 async function readImage(dataUrl: string): Promise<string[]> {
   const body = { messages: [{ role: "user", content: [{ type: "text", text: VPROMPT }, { type: "image_url", image_url: { url: dataUrl } }] }], max_tokens: 400 };
-  let r = await cfRun(body);
+  const model = (await getSet("line_vision_model")) || VMODEL_DEFAULT;
+  let r = await cfRun(model, body);
   if (!r.ok && JSON.stringify(r.j).includes("5016")) {                    // ต้องกดยอมรับสัญญาอนุญาตโมเดลครั้งแรก
-    await cfRun({ prompt: "agree" }); r = await cfRun(body);
+    await cfRun(model, { prompt: "agree" }); r = await cfRun(model, body);
   }
   if (!r.ok) throw new Error("AI " + r.status + ": " + JSON.stringify(r.j?.errors ?? r.j).slice(0, 150));
   const raw = r.j?.result?.response; const txt = typeof raw === "string" ? raw : JSON.stringify(raw ?? "");
   let arr: string[] = [];
-  const m = txt.match(/\[[\s\S]*\]/);
+  const mo = txt.match(/\{[\s\S]*\}/);
+  if (mo) { try { const o = JSON.parse(mo[0]); arr = [...(o.highlighted ?? []), ...(o.others ?? [])].map((x: unknown) => String(x)); } catch (_) { /* ลองแบบอาร์เรย์ */ } }
+  const m = arr.length ? null : txt.match(/\[[\s\S]*\]/);
   if (m) { try { const a = JSON.parse(m[0]); if (Array.isArray(a)) arr = a.map((x) => String(x)); } catch (_) { /* ใช้ regex ต่อ */ } }
   if (!arr.length) arr = txt.match(/[A-Za-z0-9][A-Za-z0-9\-\/.]{4,}/g) ?? [];
   return arr.map((x) => x.trim()).filter((x) => /\d/.test(x)).slice(0, 12);
