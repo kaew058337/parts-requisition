@@ -5377,7 +5377,9 @@ var QR=(function(){
   function tjLoad(m){
     Promise.all([run('getDashboard',[m||'']), run('getStock',[]).catch(function(){ return null; })]).then(function(rs){
       var d=rs[0]; TJ.data=d; TJ.month=d.month; TJ.lots={};
+      TJ.free={};
       (rs[1]||[]).forEach(function(g){ g.lots.forEach(function(l){
+        if(l.free && l.qty>0){ var fk=tjPn(g.part); if(fk) (TJ.free[fk]=TJ.free[fk]||[]).push({ qty:Number(l.qty)||0, location:l.location||'', serial:l.serial||'', unit:g.unit||'' }); }
         if(l.free || !(l.qty>0)) return; var k=l.docNo+'|'+g.part;
         (TJ.lots[k]=TJ.lots[k]||[]).push({ seq:l.seq, part:g.part, name:g.name, unit:g.unit, serial:l.serial, qty:l.qty, type:l.type, location:l.location, source:l.docNo, issRow:l.issRow, issSeq:l.issSeq, machine:l.machine });
       }); });
@@ -5388,8 +5390,23 @@ var QR=(function(){
       : '<div class="tj-loc none"><span>ไม่พบล็อตในคลัง (อาจจ่ายไปแล้วหรือยังโหลดไม่เสร็จ)</span></div>';
     return '<div class="tj-lot" data-k="'+esc(x.docNo+'|'+x.part)+'">'+tciRowHtml(x)+loc+'</div>';
   }
+  function tjPn(x){ return String(x||'').toUpperCase().replace(/[^0-9A-Z\u0E00-\u0E7F]/g,''); }
+  /* ใบเบิกที่ยังค้างรับ แต่ในคลังมีของอิสระ (ไม่ผูกใบเบิก) ของ P/N เดียวกันพอ → แสดงเป็น "มีของในคลัง รอติดตั้ง" ; แบ่งสต็อกตามลำดับรายการ ไม่นับซ้ำ */
+  function tjAllocStock(list){
+    var avail={}; Object.keys(TJ.free||{}).forEach(function(k){ avail[k]=TJ.free[k].reduce(function(a,l){ return a+l.qty; },0); });
+    return list.map(function(x){
+      if(!(x.remain>0)) return x;
+      var k=tjPn(x.part), have=avail[k]||0; if(!k||have<=0) return x;
+      var locs=(TJ.free[k]||[]).map(function(l){ return (l.location||'ไม่ระบุที่เก็บ')+(l.serial?' S/N '+l.serial:'')+' ×'+fmtNum(l.qty); }).join(' · ');
+      if(have>=x.remain){ avail[k]=have-x.remain; var c=Object.assign({},x); c.stkCover=true; c.stkLocs=locs; c.stkUse=x.remain; c.status='มีของในคลัง · รอติดตั้ง'; c.got=c.qty; c.remain=0; return c; }
+      var c2=Object.assign({},x); c2.stkNote='📦 ในคลังมี '+fmtNum(have)+' ชิ้น (ไม่พอ ต้องการ '+fmtNum(x.remain)+') · '+locs; return c2;
+    });
+  }
+  function tjStkHtml(x){
+    return '<div class="tj-lot">'+tciRowHtml(x)+'<div class="tj-loc none"><span>📦 ใช้ของในคลัง '+fmtNum(x.stkUse)+' ชิ้น (ยังไม่ได้รับตามใบเบิก) · ที่เก็บ '+esc(x.stkLocs)+' · จ่ายจากหน้าคลัง</span></div></div>';
+  }
   function tjRender(){
-    var d=TJ.data, list=d.tci||[], s=d.tciSum||{};
+    var d=TJ.data, list=tjAllocStock(d.tci||[]), s=d.tciSum||{};
     var G=[
       {k:'red',t:'ค้างรับ · ของยังไม่มา',ic:'🔴',rows:list.filter(function(x){ return x.remain>0; })},
       {k:'yel',t:'รับแล้ว · ยังไม่จ่ายให้ช่าง',ic:'🟡',rows:list.filter(function(x){ return x.remain<=0 && x.status!=='จ่ายให้ช่างแล้ว'; })},
@@ -5399,7 +5416,7 @@ var QR=(function(){
     h+='<div class="tj-sum">'+G.map(function(g){ return '<div class="tj-s '+g.k+'"><b>'+g.rows.length+'</b><span>'+g.t.split(' · ')[0]+'</span></div>'; }).join('')+'</div>';
     G.forEach(function(g){
       if(!g.rows.length) return;
-      h+='<div class="tj-g '+g.k+'"><div class="tj-h"><span>'+g.ic+' '+g.t+'</span><i>'+g.rows.length+'</i></div>'+g.rows.map(function(x){ return g.k==='yel' ? tjYelHtml(x) : tciRowHtml(x); }).join('')+'</div>';
+      h+='<div class="tj-g '+g.k+'"><div class="tj-h"><span>'+g.ic+' '+g.t+'</span><i>'+g.rows.length+'</i></div>'+g.rows.map(function(x){ return x.stkCover ? tjStkHtml(x) : g.k==='yel' ? tjYelHtml(x) : tciRowHtml(x)+(x.stkNote?'<div class="meta" style="margin:-4px 0 8px 12px;color:#b45309">'+esc(x.stkNote)+'</div>':''); }).join('')+'</div>';
     });
     $('tj-body').innerHTML=h+'</div>';
   }
