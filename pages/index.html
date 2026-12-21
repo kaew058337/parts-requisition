@@ -3140,8 +3140,11 @@ function snWatch(id, getSeq){
       $('tci-card').style.display = list.length ? 'block' : 'none';
       $('tci-cnt').textContent = list.length ? '('+list.length+' รายการ)' : '';
       $('tci-list').innerHTML = list.map(function(x){
-        return '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #e5e7eb"><input type="checkbox" checked value="'+x.id+'" style="margin-top:4px">'+
-          '<span><b>'+esc(x.part)+'</b> '+esc(x.name)+' × '+esc(String(x.qty))+'<div class="meta" style="margin:0">เครื่อง '+esc(x.machine)+' · ติดตั้ง '+esc(x.installTh)+' · '+esc(x.itemType)+(x.issue?' · '+esc(x.issue):'')+'</div></span></label>';
+        var stk = Number(x.stock)||0;
+        return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #e5e7eb"><input type="checkbox" checked value="'+x.id+'" style="margin-top:6px;flex:none">'+
+          '<div style="flex:1;min-width:0"><b>'+esc(x.part)+'</b> '+esc(x.name)+'<div class="meta" style="margin:0">เครื่อง '+esc(x.machine)+' · ติดตั้ง '+esc(x.installTh)+' · '+esc(x.itemType)+(x.issue?' · '+esc(x.issue):'')+'</div>'+
+          (stk>0?'<div class="meta" style="margin:0;color:#b45309">📦 ในคลังมีอยู่ '+esc(String(stk))+' ชิ้น</div>':'')+'</div>'+
+          '<div style="flex:none;text-align:center"><input type="number" class="tci-q" data-id="'+x.id+'" data-max="'+esc(String(x.qty))+'" value="'+esc(String(x.qty))+'" min="1" max="'+esc(String(x.qty))+'" step="any" inputmode="decimal" style="width:64px;text-align:center" aria-label="จำนวนที่เบิก"><div class="meta" style="margin:0">จาก '+esc(String(x.qty))+'</div></div></div>';
       }).join('');
     }).catch(function(){});
   }
@@ -3150,8 +3153,16 @@ function snWatch(id, getSeq){
     var ids = tciSel();
     if(!ids.length){ toast('เลือกรายการก่อน', true); return; }
     if(!$('r-fullname').value){ toast('กรุณาเลือกผู้เบิกก่อน (ช่อง ผู้เบิก ด้านล่าง)', true); return; }
+    var qtys = {}, bad = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#tci-list .tci-q'), function(q){
+      var id = Number(q.getAttribute('data-id')); if(ids.indexOf(id)<0) return;
+      var v = Number(q.value), mx = Number(q.getAttribute('data-max'));
+      if(!(v>0) || v>mx){ bad = 'จำนวนต้องอยู่ระหว่าง 1 ถึง '+mx+' (ไม่ต้องเบิกให้ติ๊กออก)'; return; }
+      qtys[id] = v;
+    });
+    if(bad){ toast(bad, true); return; }
     if(!confirm('ออกใบเบิก '+ids.length+' ใบ ในชื่อ '+$('r-fullname').value+' ?')) return;
-    var payload = { ids:ids, date:$('r-date').value, urgency:$('r-urg').value, rank:$('r-rank').value, fullName:$('r-fullname').value, position:$('r-position').value, by:state.by,
+    var payload = { ids:ids, qtys:qtys, date:$('r-date').value, urgency:$('r-urg').value, rank:$('r-rank').value, fullName:$('r-fullname').value, position:$('r-position').value, by:state.by,
       token:'tci'+Date.now().toString(36)+Math.random().toString(36).slice(2,8) };
     var btn=$('tci-issue'); busy(btn,true);
     run('tciInboxIssue', [payload]).then(function(r){
