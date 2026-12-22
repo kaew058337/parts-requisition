@@ -35,6 +35,8 @@ module.exports = [
     await page.click('[data-tju="9"]'); await page.waitForTimeout(900);
     const u = calls.filter(x => x.name === 'rpc_tci_inbox_use_stock').pop();
     t.ok(u, 'ต้องเรียกใช้ของคลัง'); t.eq((u.body.p || u.body).qtys['9'], 1);
+    t.ok(!(await page.isVisible('[data-tjr="5"]')), 'ปุ่มเปลี่ยนใจต้องซ่อนไว้ก่อน');
+    await page.click('.tj-more summary');
     await page.click('[data-tjr="5"]'); await page.waitForTimeout(900);
     const r = calls.filter(x => x.name === 'rpc_tci_inbox_return').pop();
     t.ok(r, 'ต้องเรียกกลับไปรอเบิก'); t.eq((r.body.p || r.body).id, 5);

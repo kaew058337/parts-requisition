@@ -917,6 +917,7 @@ html[data-theme=dark] #lot-bg .lot-b{background:#14304f;color:#e8f1fb;border-col
 .tj-lot:active .tj-loc{opacity:.6}
 .tj-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:4px 0 12px}
 .tj-s.new{background:#64748b}.tj-g.new{border-color:#64748b;background:rgba(100,116,139,.12)}.tj-g.new .tj-h i{background:#64748b}
+.tj-more{margin:-4px 0 10px;padding-left:62px}.tj-more summary{display:inline-block;list-style:none;cursor:pointer;font-size:13px;opacity:.65;padding:4px 8px 4px 0}.tj-more summary::-webkit-details-marker{display:none}.tj-more .tj-act{padding-left:0;margin:6px 0 0}
 .tj-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 12px;padding-left:62px}.tj-act .btn{width:auto;flex:none;margin:0}.tj-act .tj-q{width:64px;margin:0;text-align:center}
 .tj-s{border-radius:14px;padding:10px 6px;text-align:center;color:#fff}
 .tj-s b{display:block;font-size:24px;line-height:1.1}.tj-s span{font-size:12px}
@@ -5414,7 +5415,7 @@ var QR=(function(){
     var fr=(TJ.free&&TJ.free[tjPn(x.part)])||[];
     var loc=fr.length ? 'ที่เก็บ '+fr.map(function(l){ return '<b>'+esc(l.location||'ไม่ระบุที่เก็บ')+'</b>'+(l.serial?' S/N '+esc(l.serial):'')+' ×'+fmtNum(l.qty); }).join(' · ') : 'ไม่พบของในคลังขณะนี้ (อาจจ่ายไปแล้ว)';
     var h='<div class="tj-lot">'+tciRowHtml(x);
-    if(!x.wait) return h+'<div class="tj-loc none"><span>📦 '+loc+' · จ่ายจากหน้าคลัง</span></div><div class="tj-act"><button type="button" class="btn ghost sm" data-tjr="'+x.id+'">↩ เปลี่ยนใจ กลับไปรอเบิก</button></div></div>';
+    if(!x.wait) return h+'<div class="tj-loc none"><span>📦 '+loc+' · จ่ายจากหน้าคลัง</span></div><details class="tj-more"><summary>⋯ แก้ไข</summary><div class="tj-act"><button type="button" class="btn ghost sm" data-tjr="'+x.id+'">↩ เปลี่ยนใจ กลับไปรอเบิก</button></div></details></div>';
     var stk=Number(x.stock)||0, n=Math.min(stk, Number(x.qty)||0);
     h+='<div class="tj-loc none"><span>'+(stk>0?'📦 ในคลังมี '+fmtNum(stk)+' · '+(fr.length?loc:'ตรวจที่หน้าคลัง'):'ในคลังไม่มีของ')+'</span></div><div class="tj-act">';
     if(stk>0) h+='<input type="number" class="tj-q" min="1" max="'+n+'" value="'+n+'" step="any" inputmode="decimal" aria-label="จำนวนที่ใช้จากคลัง"><button type="button" class="btn sm" data-tju="'+x.id+'">📦 ใช้ของในคลัง</button>';
