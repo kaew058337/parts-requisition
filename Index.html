@@ -915,7 +915,9 @@ html[data-theme=dark] #lot-bg .lot-b{background:#14304f;color:#e8f1fb;border-col
 .tj-loc i{font-style:normal;font-weight:600;opacity:.65;white-space:nowrap}
 .tj-loc.none{opacity:.7}
 .tj-lot:active .tj-loc{opacity:.6}
-.tj-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.tj-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:4px 0 12px}
+.tj-s.new{background:#64748b}.tj-g.new{border-color:#64748b;background:rgba(100,116,139,.12)}.tj-g.new .tj-h i{background:#64748b}
+.tj-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 12px;padding-left:62px}.tj-act .btn{width:auto;flex:none;margin:0}.tj-act .tj-q{width:64px;margin:0;text-align:center}
 .tj-s{border-radius:14px;padding:10px 6px;text-align:center;color:#fff}
 .tj-s b{display:block;font-size:24px;line-height:1.1}.tj-s span{font-size:12px}
 .tj-s.red{background:#dc2626}.tj-s.yel{background:#eab308;color:#3b2f00}.tj-s.grn{background:#16a34a}
@@ -1076,7 +1078,7 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
         <button class="btn ghost" id="tci-drop" type="button">ลบที่เลือก</button>
       </div>
       <button class="btn ghost" id="tci-use" type="button" style="width:100%;margin-top:8px">📦 ใช้ของในคลัง (ไม่เบิก)</button>
-      <div class="meta" style="margin:6px 0 0">มีของในคลังพออยู่แล้ว — ไม่ต้องออกใบเบิก รายการจะไปขึ้นในหน้า "งาน TCI" เป็น "รับแล้ว · รอติดตั้ง"</div>
+      <div class="meta" style="margin:6px 0 0">ใส่จำนวนในช่องขวา แล้วเลือกว่าจะ "ออกใบเบิก" หรือ "ใช้ของในคลัง" — แบ่งกันได้ เช่น ต้องการ 2 ใช้ของคลัง 1 แล้วเบิกอีก 1</div>
     </div>
     <div class="card">
       <h2>ข้อมูลใบเบิก</h2>
@@ -3139,7 +3141,7 @@ function snWatch(id, getSeq){
         return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #e5e7eb"><input type="checkbox" checked value="'+x.id+'" style="margin-top:6px;flex:none">'+
           '<div style="flex:1;min-width:0"><b>'+esc(x.part)+'</b> '+esc(x.name)+'<div class="meta" style="margin:0">เครื่อง '+esc(x.machine)+' · ติดตั้ง '+esc(x.installTh)+' · '+esc(x.itemType)+(x.issue?' · '+esc(x.issue):'')+'</div>'+
           (stk>0?'<div class="meta" style="margin:0;color:#b45309">📦 ในคลังมีอยู่ '+esc(String(stk))+' ชิ้น</div>':'')+'</div>'+
-          '<div style="flex:none;text-align:center"><input type="number" class="tci-q" data-id="'+x.id+'" data-max="'+esc(String(x.qty))+'" value="'+esc(String(x.qty))+'" min="1" max="'+esc(String(x.qty))+'" step="any" inputmode="decimal" style="width:64px;text-align:center" aria-label="จำนวนที่เบิก"><div class="meta" style="margin:0">จาก '+esc(String(x.qty))+'</div></div></div>';
+          '<div style="flex:none;text-align:center"><input type="number" class="tci-q" data-id="'+x.id+'" data-max="'+esc(String(x.qty))+'" data-stock="'+stk+'" value="'+esc(String(x.qty))+'" min="1" max="'+esc(String(x.qty))+'" step="any" inputmode="decimal" style="width:64px;text-align:center" aria-label="จำนวนที่เบิก"><div class="meta" style="margin:0">จาก '+esc(String(x.qty))+'</div></div></div>';
       }).join('');
     }).catch(function(){});
   }
@@ -3181,8 +3183,17 @@ function snWatch(id, getSeq){
   });
   $('tci-use').addEventListener('click', function(){
     var ids = tciSel(); if(!ids.length){ toast('เลือกรายการก่อน', true); return; }
-    if(!confirm('ใช้ของในคลังสำหรับ '+ids.length+' รายการ (ไม่ออกใบเบิก)?\nรายการจะไปแสดงในหน้า "งาน TCI" เป็น "รับแล้ว · รอติดตั้ง"')) return;
-    run('tciInboxUseStock', [{ ids:ids, by:state.by||'' }]).then(function(){ toast('บันทึกแล้ว'); loadTciInbox(); }).catch(function(e){ toast(e.message,true); });
+    var qtys = {}, bad = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#tci-list .tci-q'), function(q){
+      var id = Number(q.getAttribute('data-id')); if(ids.indexOf(id)<0) return;
+      var v = Number(q.value), mx = Number(q.getAttribute('data-max')), stk = Number(q.getAttribute('data-stock'))||0;
+      if(!(v>0) || v>mx) bad = 'จำนวนต้องอยู่ระหว่าง 1 ถึง '+mx;
+      else if(v>stk) bad = 'ในคลังมีแค่ '+stk+' ชิ้น แก้จำนวนให้ไม่เกินที่มี ส่วนที่เหลือค่อยกดเบิก';
+      else qtys[id] = v;
+    });
+    if(bad){ toast(bad, true); return; }
+    if(!confirm('ใช้ของในคลังสำหรับ '+ids.length+' รายการ ตามจำนวนในช่อง (ไม่ออกใบเบิกส่วนนี้)?\nถ้าจำนวนน้อยกว่าตาราง ส่วนที่เหลือจะยังรอเบิก')) return;
+    run('tciInboxUseStock', [{ ids:ids, qtys:qtys, by:state.by||'' }]).then(function(){ toast('บันทึกแล้ว'); loadTciInbox(); }).catch(function(e){ toast(e.message,true); });
   });
   $('tci-drop').addEventListener('click', function(){
     var ids = tciSel(); if(!ids.length){ toast('เลือกรายการก่อน', true); return; }
@@ -5402,16 +5413,22 @@ var QR=(function(){
   function tjStkHtml(x){
     var fr=(TJ.free&&TJ.free[tjPn(x.part)])||[];
     var loc=fr.length ? 'ที่เก็บ '+fr.map(function(l){ return '<b>'+esc(l.location||'ไม่ระบุที่เก็บ')+'</b>'+(l.serial?' S/N '+esc(l.serial):'')+' ×'+fmtNum(l.qty); }).join(' · ') : 'ไม่พบของในคลังขณะนี้ (อาจจ่ายไปแล้ว)';
-    return '<div class="tj-lot">'+tciRowHtml(x)+'<div class="tj-loc none"><span>📦 '+loc+' · จ่ายจากหน้าคลัง</span></div></div>';
+    var h='<div class="tj-lot">'+tciRowHtml(x);
+    if(!x.wait) return h+'<div class="tj-loc none"><span>📦 '+loc+' · จ่ายจากหน้าคลัง</span></div><div class="tj-act"><button type="button" class="btn ghost sm" data-tjr="'+x.id+'">↩ เปลี่ยนใจ กลับไปรอเบิก</button></div></div>';
+    var stk=Number(x.stock)||0, n=Math.min(stk, Number(x.qty)||0);
+    h+='<div class="tj-loc none"><span>'+(stk>0?'📦 ในคลังมี '+fmtNum(stk)+' · '+(fr.length?loc:'ตรวจที่หน้าคลัง'):'ในคลังไม่มีของ')+'</span></div><div class="tj-act">';
+    if(stk>0) h+='<input type="number" class="tj-q" min="1" max="'+n+'" value="'+n+'" step="any" inputmode="decimal" aria-label="จำนวนที่ใช้จากคลัง"><button type="button" class="btn sm" data-tju="'+x.id+'">📦 ใช้ของในคลัง</button>';
+    return h+'<button type="button" class="btn ghost sm" data-tjb="'+x.id+'">📝 ไปเบิก</button></div></div>';
   }
   function tjRender(){
-    var d=TJ.data, list=(d.tci||[]).concat(TJ.stk||[]), s=d.tciSum||{};
+    var d=TJ.data, extra=TJ.stk||[], list=(d.tci||[]).concat(extra.filter(function(x){ return !x.wait; })), s=d.tciSum||{};
     var G=[
+      {k:'new',t:'ยังไม่ได้เบิก · เลือกใช้คลังหรือเบิก',ic:'⚪',rows:extra.filter(function(x){ return x.wait; })},
       {k:'red',t:'ค้างรับ · ของยังไม่มา',ic:'🔴',rows:list.filter(function(x){ return x.remain>0; })},
       {k:'yel',t:'รับแล้ว · ยังไม่จ่ายให้ช่าง',ic:'🟡',rows:list.filter(function(x){ return x.remain<=0 && x.status!=='จ่ายให้ช่างแล้ว'; })},
       {k:'grn',t:'รับและจ่ายให้ช่างแล้ว',ic:'🟢',rows:list.filter(function(x){ return x.remain<=0 && x.status==='จ่ายให้ช่างแล้ว'; })}];
     var h='<div class="dbx"><div class="dbx-sec" style="display:flex;justify-content:space-between;align-items:center">'+esc(dbMonthTh(d.month))+' <input type="month" id="tj-month" value="'+esc(d.month)+'" style="width:auto;margin:0;padding:5px 10px;font-size:13px;border-radius:12px"></div>';
-    if(!list.length){ h+='<div class="dbx-card"><div class="meta">ไม่มีใบเบิก TCI ของเดือนนี้</div></div></div>'; $('tj-body').innerHTML=h; return; }
+    if(!list.length && !extra.length){ h+='<div class="dbx-card"><div class="meta">ไม่มีใบเบิก TCI ของเดือนนี้</div></div></div>'; $('tj-body').innerHTML=h; return; }
     h+='<div class="tj-sum">'+G.map(function(g){ return '<div class="tj-s '+g.k+'"><b>'+g.rows.length+'</b><span>'+g.t.split(' · ')[0]+'</span></div>'; }).join('')+'</div>';
     G.forEach(function(g){
       if(!g.rows.length) return;
@@ -5421,6 +5438,21 @@ var QR=(function(){
   }
   $('tj-body').addEventListener('change', function(e){ if(e.target.id==='tj-month' && e.target.value){ $('tj-body').innerHTML='<div class="empty"><span class="spin"></span></div>'; tjLoad(e.target.value); } });
   $('tj-body').addEventListener('click', function(e){
+    var u=e.target.closest('[data-tju]'), rt=e.target.closest('[data-tjr]'), go=e.target.closest('[data-tjb]');
+    if(go){ $('tj-bg').classList.remove('on'); show('req'); setTimeout(function(){ $('tci-card').scrollIntoView({block:'start',behavior:'smooth'}); }, 400); return; }
+    if(u || rt){
+      if(!state.by){ askBy(function(){ (u||rt).click(); }); return; }
+      var id=Number((u||rt).getAttribute(u?'data-tju':'data-tjr')), pl={ by:state.by };
+      if(u){
+        var inp=u.parentNode.querySelector('.tj-q'), v=Number(inp.value);
+        if(!(v>0) || v>Number(inp.max)){ toast('จำนวนต้องอยู่ระหว่าง 1 ถึง '+inp.max, true); return; }
+        if(!confirm('ใช้ของในคลัง '+v+' ชิ้น (ไม่ออกใบเบิกส่วนนี้)?')) return;
+        pl.ids=[id]; pl.qtys={}; pl.qtys[id]=v;
+      } else { if(!confirm('เปลี่ยนใจ ให้รายการนี้กลับไปรอเบิก?')) return; pl.id=id; }
+      busy(u||rt,true);
+      run(u?'tciInboxUseStock':'tciInboxReturn', [pl]).then(function(){ toast('บันทึกแล้ว'); loadTciInbox(); tjLoad(TJ.month); }).catch(function(x){ toast(x.message,true); busy(u||rt,false); });
+      return;
+    }
     var w=e.target.closest('.tj-lot'); if(!w) return;
     var ls=(TJ.lots&&TJ.lots[w.dataset.k])||[], ln=e.target.closest('.tj-loc'), l=ls.length===1 ? ls[0] : (ln&&ln.dataset.i!=null ? ls[Number(ln.dataset.i)] : null);
     if(!l){ if(ls.length>1) toast('มีหลายล็อต แตะที่ล็อตที่ต้องการจ่าย'); return; }

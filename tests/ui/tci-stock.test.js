@@ -23,4 +23,23 @@ module.exports = [
     t.ok(c, 'ต้องเรียกบันทึก'); t.eq(JSON.stringify((c.body.p || c.body).ids), '[7]');
     t.eq(errors.length, 0, errors.join(' / ')); await ctx.close();
   }],
+  ['งาน TCI: รายการยังไม่ได้เบิก เลือกได้ว่าใช้ของคลัง (ระบุจำนวน) หรือไปเบิก ; เปลี่ยนใจกลับได้', async (b) => {
+    const wait = Object.assign({}, useRow, { id: 9, wait: true, got: 0, status: 'ยังไม่ได้เบิก', stock: 1 });
+    const { page, ctx, errors, calls } = await openApp(b, { rpc_get_dashboard: { month: '2026-12', tci: [], tciSum: {}, kits: [] }, rpc_get_stock: stock,
+      rpc_get_tci_stock_use: [wait, Object.assign({}, useRow, { stock: 2 })], rpc_tci_inbox_use_stock: { used: 1 }, rpc_tci_inbox_return: { ok: true } });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.__tjOpen()); await page.waitForTimeout(900);
+    t.eq(await page.$$eval('.tj-g.new .tj-lot', e => e.length), 1);
+    t.eq(await page.inputValue('.tj-g.new .tj-q'), '1', 'ค่าเริ่มต้น = เท่าที่มีในคลัง');
+    page.on('dialog', d => d.accept());
+    await page.click('[data-tju="9"]'); await page.waitForTimeout(900);
+    const u = calls.filter(x => x.name === 'rpc_tci_inbox_use_stock').pop();
+    t.ok(u, 'ต้องเรียกใช้ของคลัง'); t.eq((u.body.p || u.body).qtys['9'], 1);
+    await page.click('[data-tjr="5"]'); await page.waitForTimeout(900);
+    const r = calls.filter(x => x.name === 'rpc_tci_inbox_return').pop();
+    t.ok(r, 'ต้องเรียกกลับไปรอเบิก'); t.eq((r.body.p || r.body).id, 5);
+    await page.click('[data-tjb="9"]'); await page.waitForTimeout(600);
+    t.eq(await page.evaluate(() => document.body.dataset.view), 'req');
+    t.eq(errors.length, 0, errors.join(' / ')); await ctx.close();
+  }],
 ];
