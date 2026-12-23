@@ -59,6 +59,10 @@
     h+='<h2>2. สถานะงาน TCI เดือนนี้</h2><p class="sum">รับแล้ว '+(s.done||0)+' / '+(s.total||0)+' · ค้างรับ '+(s.pending||0)+' · รับบางส่วน '+(s.partial||0)+' · เกินวันติดตั้ง '+(s.overdue||0)+'</p>';
     h+=tbl(['ที่','Part number','ชื่อพัสดุ','เครื่อง','ติดตั้ง','จำนวน','สถานะ','ความคืบหน้า TAI'],(w.tci||[]).map(function(x,i){
       return [i+1,esc(x.part),esc(x.name),esc(x.machine),esc(x.install),x.qty,esc(x.status||'')+(x.remain>0?' (ค้าง '+x.remain+')':'')+(x.instLate?' <span class="bad">เกินวันติดตั้ง</span>':''),esc(x.tai?x.tai.label:'-')];}),'— ไม่มีงาน TCI ในเดือนนี้ —');
+    var old=w.tciOld||[];
+    h+='<h2>2.1 พัสดุ TCI ยังไม่ได้รับ จากเดือนก่อน ๆ '+old.length+' รายการ</h2>';
+    h+=tbl(['ที่','Part number','ชื่อพัสดุ','เครื่อง','ใบเบิก','วันที่เบิก','วันติดตั้ง','ค้าง','ความคืบหน้า TAI'],old.map(function(x,i){
+      return [i+1,esc(x.part),esc(x.name),esc(x.machine),esc(x.doc),esc(x.reqDate),esc(x.install||'-'),x.remain,esc(x.tai||'-')];}),'— ไม่มีรายการค้างรับจากเดือนก่อน —');
     h+='<h2>3. งาน TCI ที่จะติดตั้งสัปดาห์หน้า ('+esc(w.n1)+' – '+esc(w.n2)+')</h2><p class="sum">ของมาแล้ว '+(w.next.length-miss)+' · ของยังไม่มา '+miss+'</p>';
     h+=tbl(['วันติดตั้ง','Part number','ชื่อพัสดุ','เครื่อง','จำนวน','ใบเบิก','สถานะของ','ความคืบหน้า TAI'],w.next.map(function(x){
       return [esc(x.install),esc(x.part),esc(x.name),esc(x.machine),x.qty,esc(x.doc),x.remain>0?'<span class="bad">ยังไม่มา (ค้าง '+x.remain+')</span>':'ของมาแล้ว',esc(x.tai||'-')];}),'— ไม่มีงานติดตั้งสัปดาห์หน้า —');
