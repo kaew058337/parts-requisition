@@ -520,6 +520,12 @@ main .ty-chem{border-left:5px solid var(--ty-chem)}main .ty-kit{border-left:5px 
   .scell.dest{outline:3px solid var(--gold);outline-offset:1px;box-shadow:0 0 16px 3px rgba(212,179,106,.8);z-index:1}
   .sm-tabs{display:flex;gap:6px;margin:0 0 10px}
   .sm-tabs button{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px 'Sarabun',sans-serif;cursor:pointer}
+  .rf-chips{display:flex;gap:6px;margin:0 0 10px}
+  .rf-chips button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px 'Sarabun',sans-serif;cursor:pointer}
+  .rf-chips button b{display:block;font-size:18px}
+  .rf-chips button.on{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+  .rf-age{font-weight:700;color:#b45309}.rf-age.bad{color:#b91c1c}
+  .rf-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
   .sm-tabs button.on{background:var(--gold);border-color:var(--gold);color:#0b1f3a}
   #sm-room[hidden]{display:none}
   .rm-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
@@ -1121,8 +1127,10 @@ main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 
   <!-- ===== รับ ===== -->
   <section class="view" id="v-rcv">
+    <div class="sm-tabs" id="rf-tabs"><button type="button" class="on" data-m="all">รายการรับ</button><button type="button" data-m="age">⏳ ติดตามค้างนาน <span id="rf-n"></span></button></div>
     <input class="search" id="c-search" type="search" placeholder="ค้นหา เลขเบิก / Part / ชื่อ / เครื่อง">
-    <div class="mt-row"><button class="btn ghost" id="bt-mode" type="button">รับหลายรายการพร้อมกัน</button><button class="btn" id="bt-go" type="button" style="display:none">รับที่เลือก 0 รายการ</button></div>
+    <div class="rf-chips" id="rf-chips" style="display:none"></div>
+    <div class="mt-row" id="bt-row"><button class="btn ghost" id="bt-mode" type="button">รับหลายรายการพร้อมกัน</button><button class="btn" id="bt-go" type="button" style="display:none">รับที่เลือก 0 รายการ</button></div>
     <div id="c-list"><div class="skl" aria-busy="true" aria-label="กำลังโหลด"><div class="skc"><i class="w1"></i><i class="w2"></i><i class="w3"></i><span><b></b><b></b><b></b></span></div><div class="skc"><i class="w1"></i><i class="w2"></i><i class="w3"></i><span><b></b><b></b><b></b></span></div><div class="skc"><i class="w1"></i><i class="w2"></i><i class="w3"></i><span><b></b><b></b><b></b></span></div></div></div>
   </section>
 
@@ -3607,8 +3615,45 @@ function snWatch(id, getSeq){
       .catch(function(e){ $('c-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
   }
   function taiLine(t){ if(!t) return ''; var c=t.level==='bad'?'#b91c1c':(t.level==='warn'?'#b45309':'#0f5f3f'); return '<div class="meta" style="margin-top:3px;color:'+c+';font-weight:600">🚚 TAI: '+esc(t.label)+(t.supplier?' · '+esc(t.supplier):'')+(t.asof?' <span style="font-weight:400;opacity:.75">(ข้อมูล '+esc(t.asof)+(t.stale?' · เก่า':'')+')</span>':'')+'</div>'; }
+  /* ---------- ติดตามของค้างรับ (ค้างนานสุดก่อน) ---------- */
+  var RF={on:false,min:0};
+  function rfDays(th){
+    var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(th||''); if(!m) return null;
+    var y=Number(m[3]); if(y>2400) y-=543;
+    var n=state.today ? state.today.split('-').map(Number) : (function(d){ return [d.getFullYear(),d.getMonth()+1,d.getDate()]; })(new Date());
+    return Math.round((Date.UTC(n[0],n[1]-1,n[2])-Date.UTC(y,Number(m[2])-1,Number(m[1])))/86400000);
+  }
+  function rfRender(q){
+    var all=(state.rcv||[]).map(function(r){ return {r:r,d:rfDays(r.date)}; });
+    $('rf-chips').innerHTML=[[0,'ทั้งหมด'],[31,'เกิน 30 วัน'],[61,'เกิน 60 วัน'],[91,'เกิน 90 วัน']].map(function(c){
+      return '<button type="button" data-min="'+c[0]+'"'+(RF.min===c[0]?' class="on"':'')+'><b>'+all.filter(function(x){ return !c[0] || x.d>=c[0]; }).length+'</b>'+c[1]+'</button>'; }).join('');
+    var rows=all.filter(function(x){ var r=x.r; return (!RF.min || x.d>=RF.min) && (!q || qm(r.docNo+' '+r.part+' '+r.name+' '+r.machine,q)); });
+    rows.sort(function(a,b){ return (b.d==null?-1:b.d)-(a.d==null?-1:a.d) || a.r.row-b.r.row; });
+    if(!rows.length){ $('c-list').innerHTML=emp('check','ไม่มีรายการค้างรับในช่วงนี้',''); return; }
+    $('c-list').innerHTML=rows.map(function(x){
+      var r=x.r, late=rfDays(r.due)>0;
+      return '<div class="pcard'+tyCls(r.type)+'" data-i="'+state.rcv.indexOf(r)+'">'+
+        '<div class="t"><span class="doc">'+esc(r.docNo)+'</span><span class="chip '+esc(r.urgency)+'">'+esc(urg(r.urgency))+'</span></div>'+
+        '<div class="rf-age'+(x.d>60?' bad':'')+'">'+(x.d==null?'ไม่ทราบวันเบิก':'ค้าง '+x.d+' วัน')+(late?' · เลยกำหนดส่ง '+esc(r.due):'')+'</div>'+
+        '<div class="nm">'+esc(r.name)+'</div>'+
+        '<div class="meta">'+esc(r.part)+' · ค้างรับ '+fmtNum(r.remain)+' / '+fmtNum(r.qty)+' '+esc(r.unit)+'</div>'+
+        '<div class="meta">เบิก '+esc(r.date)+(r.machine?' · เครื่อง '+esc(r.machine):'')+'</div>'+taiLine(r.tai)+
+        '<div class="rf-acts">'+(r.received>0?'':'<button type="button" class="btn ghost sm rf-cx">ยกเลิกใบเบิก</button>')+'<button type="button" class="btn sm">📥 รับของ</button></div></div>';
+    }).join('');
+  }
+  $('rf-tabs').addEventListener('click', function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    RF.on=b.dataset.m==='age';
+    Array.prototype.forEach.call(this.children, function(x){ x.classList.toggle('on', x===b); });
+    $('rf-chips').style.display=RF.on?'':'none'; $('bt-row').style.display=RF.on?'none':'';
+    if(RF.on && BT.on) btMode(false); else renderRcv();
+  });
+  $('rf-chips').addEventListener('click', function(e){ var b=e.target.closest('button'); if(b){ RF.min=Number(b.dataset.min); renderRcv(); } });
   function renderRcv(){
     var q = $('c-search').value.trim().toLowerCase();
+    var old=(state.rcv||[]).filter(function(r){ return rfDays(r.date)>30; }).length;
+    $('rf-n').textContent=old?'('+old+')':'';
+    if(RF.on){ rfRender(q); return; }
     var rows = state.rcv.filter(function(r){
       return !q || qm(r.docNo+' '+r.part+' '+r.name+' '+r.machine,q);
     });
@@ -3628,6 +3673,7 @@ function snWatch(id, getSeq){
   $('c-list').addEventListener('click', function(e){
     var c = e.target.closest('.pcard,.dt-r'); if(!c) return;
     var r = state.rcv[Number(c.dataset.i)];
+    if(e.target.closest('.rf-cx')){ openCancel([String(r.row),r.docNo,r.part,r.name,r.qty,r.unit,r.date,'',r.machine]); return; }
     if(BT.on){
       if(lruOf(r)){ toast('พัสดุ LRU ต้องรับทีละตัว ปิดโหมดเลือกหลายรายการเพื่อรับแยก'); return; }
       var k=btKey(r); if(BT.sel[k]) delete BT.sel[k]; else BT.sel[k]=1;
@@ -5057,7 +5103,7 @@ var QR=(function(){
     var r=state.curE; if(!r) return;
     var btn=$('e-submit'); busy(btn,true);
     run('editRequisition', [{
-      docNo:r[1], part:$('e-part').value, name:$('e-name').value, qty:$('e-qty').value, unit:$('e-unit').value,
+      docNo:r[1], row:r[0], part:$('e-part').value, name:$('e-name').value, qty:$('e-qty').value, unit:$('e-unit').value,
       machine:$('e-machine').value, urgency:$('e-urg').value, itemType:$('e-type').value, issue:$('e-issue').value,
       rank:$('e-rank').value, fullName:$('e-fullname').value, position:$('e-position').value, by:state.by
     }]).then(function(res){
@@ -5203,11 +5249,12 @@ var QR=(function(){
     }
     var r=state.curC; if(!r) return;
     var btn=$('cx-submit'); busy(btn,true);
-    run('cancelRequisition', [{ docNo:r[1], reason:$('cx-reason').value, by:state.by }])
+    run('cancelRequisition', [{ docNo:r[1], row:r[0], reason:$('cx-reason').value, by:state.by }])
     .then(function(){
       $('cx-bg').classList.remove('on');
       toast('ยกเลิกใบเบิกแล้ว');
-      loadHistory(); boot();
+      if(state.view==='rcv' || $('v-rcv').classList.contains('on')) loadRcv(); else loadHistory();
+      boot();
     }).catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
   });
   $('h-list').addEventListener('click', function(e){
