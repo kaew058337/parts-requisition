@@ -2954,6 +2954,16 @@ function snWatch(id, getSeq){
     run('fillShelfGaps',[{by:state.by}]).then(function(r){ toast(r.added?'เติมช่องที่ขาด '+r.added+' ช่อง':'ไม่มีช่องที่ขาด'); SM.sig=''; return smLoad(true); })
     .catch(function(e){ toast(e.message,true); }).then(function(){ busy(btn,false); });
   });
+  /* ---------- ข้ามวันโดยไม่ได้ปิดแอป: เลื่อนวันที่ค่าเริ่มต้นให้เป็นวันนี้ ---------- */
+  function rollDay(){
+    var n=new Date(Date.now()+7*3600000).toISOString().slice(0,10), old=state.today;   /* เวลาไทย */
+    if(!old || n<=old) return;
+    state.today=n;
+    Array.prototype.forEach.call(document.querySelectorAll('input[type=date]'), function(i){ if(i.value===old) i.value=n; });
+  }
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) rollDay(); });
+  window.addEventListener('focus', rollDay);
+  document.addEventListener('click', rollDay, true);
   /* ---------- boot ---------- */
   function boot(manual){
     run('getBootstrap').then(function(d){
